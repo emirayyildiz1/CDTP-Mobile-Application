@@ -27,10 +27,34 @@ Kaynak: `CLAUDE.md` → "Şartnamenin uygulamadan istedikleri" ve "Telemetri pro
 
 | Kimlik | Birim testi | Entegrasyon testi | Kabul / sistem testi | Durum |
 |---|---|---|---|---|
-| G-01 | – | `FakeTelemetrySourceTest` (saniyedeBirOrnek_seqBirerArtar, degerlerGecerliAraliktaKalir, baglantiDurumu_toplamaSuresinceBagli) | Canlı gösterim bekliyor | Sahte kaynakla ✔ |
+| G-01 | – | `FakeTelemetrySourceTest` (saniyedeBirOrnek_seqBirerArtar, degerlerGecerliAraliktaKalir, baglantiDurumu_toplamaSuresinceBagli); `AppControllerTest` (baglan_ornekGelir_sarjVeEgimGorunur) | KT-01 | Sahte kaynakla ✔, KT bekliyor |
 | G-02 | `ConnectionMonitorTest` (tam2000ms_kopmaDegil_2001ms_kopma, kopmaSurerkenTespitEdilir_yeniSatirlaBiter, birdenFazlaKopma_ayriSayilir_enUzunuTutulur) | `TelemetryMonitorTest` (ucSaniyelikDuraklama_suresinceKopmaGorunur, ikiArdisikKayip_kopmaVeKayipBirlikte) | Gerçek BT bekliyor | Tespit ✔ |
 | G-03 | `TelemetryParserTest` (ornekSatir, satirSonuCrLfVeBosluk, sinirDegerler) | `FakeTelemetrySourceTest` (turkceYerelAyardaDaNoktaliOndalikUretir) | – | ✔ |
 | G-04 | `TelemetryParserTest` (bosSatir, sayiOlmayanAlanlar, eksikVeFazlaAlan, aralikDisi) | `FakeTelemetrySourceTest` (bozukSatirAtlanirVeHataSayaciArtar) | – | ✔ |
 | G-05 | `ConnectionMonitorTest` (seqAtlamasi_kayipSatirSayilir, seqGeriGiderse_robotYenidenBasladi_kayipSayilmaz, ayniSeqTekrarlanirsa_kayipSayilmaz) | `TelemetryMonitorTest` (atlananSeq_kayipSayilir_tekSatirKaybiKopmaDegil) | – | ✔ |
 | G-06 | – | – | – | Bekliyor |
-| G-07 … G-15 | – | – | – | Sonraki haftalar |
+| G-07 | – | `AppControllerTest` (tamAkis_gorevSec_baslat_bitir_sonuc, testBitinceSayacDurur, testSurerkenGeri_etkisiz, calismayanTestiBitirmek_etkisiz, dortGorevVar) | KT-02 | İskelet ✔ (kamera kaydı ve bitiş koşulu sonraki haftalar) |
+| G-08 | `FormatTest` | `AppControllerTest` (tamAkis_…) | KT-02 | Şarj/eğim/sayaç ✔; hareket durumu ve yön görüntü işlemeyi bekliyor |
+| G-09 … G-15 | – | – | – | Sonraki haftalar |
+
+## Kabul testleri (gerçek telefonda, elle)
+
+Her sürümde telefonda uygulanır; sonuç tarih ve sürümle birlikte aşağıya yazılır.
+
+**KT-01 – Canlı telemetri ve kopma (sahte kaynak)**
+1. Uygulamayı aç → "Bağlantı" ekranı, durum "Bağlı değil".
+2. "Sahte kaynağa bağlan (test)" → durum "Bağlı"; şarj ve eğim saniyede bir değişir, "Alınan satır" saniyede 1 artar.
+3. Telefonu döndür → bağlantı ve sayılar korunur.
+4. "Bağlantıyı kes" → durum "Bağlı değil".
+
+**KT-02 – Görev akışı ve sayaç**
+1. Bağlıyken "Görev seçimine geç" → dört görev listelenir (başlık + başarı ölçütü).
+2. "Statik Denge" → canlı ekran, sayaç 00:00.0.
+3. "Testi Başlat" → sayaç ilerler; telefonun kronometresiyle 30 s karşılaştır, fark ±2 s içinde olmalı (G-13).
+4. Test sürerken geri tuşu → ekran değişmez.
+5. "Testi Bitir" → "Sonuç" ekranında görev, süre, son şarj/eğim, kopma ve kayıp satır görünür.
+6. "Yeni test" → görev seçimine döner.
+
+| Tarih | Sürüm (commit) | Telefon / Android | KT-01 | KT-02 | Not |
+|---|---|---|---|---|---|
+| | | | | | |
