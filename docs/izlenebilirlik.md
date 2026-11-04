@@ -28,9 +28,9 @@ Kaynak: `CLAUDE.md` → "Şartnamenin uygulamadan istedikleri" ve "Telemetri pro
 | Kimlik | Birim testi | Entegrasyon testi | Kabul / sistem testi | Durum |
 |---|---|---|---|---|
 | G-01 | – | `FakeTelemetrySourceTest` (saniyedeBirOrnek_seqBirerArtar, degerlerGecerliAraliktaKalir, baglantiDurumu_toplamaSuresinceBagli) | Canlı gösterim bekliyor | Sahte kaynakla ✔ |
-| G-02 | – | `FakeTelemetrySourceTest` (duraklamaSatirlarArasindaBoslukOlusturur – test girdisi) | – | Watchdog bekliyor (adım 3) |
+| G-02 | `ConnectionMonitorTest` (tam2000ms_kopmaDegil_2001ms_kopma, kopmaSurerkenTespitEdilir_yeniSatirlaBiter, birdenFazlaKopma_ayriSayilir_enUzunuTutulur) | `TelemetryMonitorTest` (ucSaniyelikDuraklama_suresinceKopmaGorunur, ikiArdisikKayip_kopmaVeKayipBirlikte) | Gerçek BT bekliyor | Tespit ✔ |
 | G-03 | `TelemetryParserTest` (ornekSatir, satirSonuCrLfVeBosluk, sinirDegerler) | `FakeTelemetrySourceTest` (turkceYerelAyardaDaNoktaliOndalikUretir) | – | ✔ |
 | G-04 | `TelemetryParserTest` (bosSatir, sayiOlmayanAlanlar, eksikVeFazlaAlan, aralikDisi) | `FakeTelemetrySourceTest` (bozukSatirAtlanirVeHataSayaciArtar) | – | ✔ |
-| G-05 | – | `FakeTelemetrySourceTest` (atlananSeqGonderilmez – test girdisi) | – | Sayaç bekliyor (adım 3) |
+| G-05 | `ConnectionMonitorTest` (seqAtlamasi_kayipSatirSayilir, seqGeriGiderse_robotYenidenBasladi_kayipSayilmaz, ayniSeqTekrarlanirsa_kayipSayilmaz) | `TelemetryMonitorTest` (atlananSeq_kayipSayilir_tekSatirKaybiKopmaDegil) | – | ✔ |
 | G-06 | – | – | – | Bekliyor |
 | G-07 … G-15 | – | – | – | Sonraki haftalar |
