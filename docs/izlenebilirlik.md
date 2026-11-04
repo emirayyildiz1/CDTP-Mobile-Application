@@ -27,10 +27,10 @@ Kaynak: `CLAUDE.md` → "Şartnamenin uygulamadan istedikleri" ve "Telemetri pro
 
 | Kimlik | Birim testi | Entegrasyon testi | Kabul / sistem testi | Durum |
 |---|---|---|---|---|
-| G-01 | – | – | – | Bekliyor |
-| G-02 | – | – | – | Bekliyor |
-| G-03 | `TelemetryParserTest` (ornekSatir, satirSonuCrLfVeBosluk, sinirDegerler) | – | – | Birim ✔ |
-| G-04 | `TelemetryParserTest` (bosSatir, sayiOlmayanAlanlar, eksikVeFazlaAlan, aralikDisi) | – | – | Birim ✔ (sayaç kısmı bekliyor) |
-| G-05 | – | – | – | Bekliyor |
+| G-01 | – | `FakeTelemetrySourceTest` (saniyedeBirOrnek_seqBirerArtar, degerlerGecerliAraliktaKalir, baglantiDurumu_toplamaSuresinceBagli) | Canlı gösterim bekliyor | Sahte kaynakla ✔ |
+| G-02 | – | `FakeTelemetrySourceTest` (duraklamaSatirlarArasindaBoslukOlusturur – test girdisi) | – | Watchdog bekliyor (adım 3) |
+| G-03 | `TelemetryParserTest` (ornekSatir, satirSonuCrLfVeBosluk, sinirDegerler) | `FakeTelemetrySourceTest` (turkceYerelAyardaDaNoktaliOndalikUretir) | – | ✔ |
+| G-04 | `TelemetryParserTest` (bosSatir, sayiOlmayanAlanlar, eksikVeFazlaAlan, aralikDisi) | `FakeTelemetrySourceTest` (bozukSatirAtlanirVeHataSayaciArtar) | – | ✔ |
+| G-05 | – | `FakeTelemetrySourceTest` (atlananSeqGonderilmez – test girdisi) | – | Sayaç bekliyor (adım 3) |
 | G-06 | – | – | – | Bekliyor |
 | G-07 … G-15 | – | – | – | Sonraki haftalar |
