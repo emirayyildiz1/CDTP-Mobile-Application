@@ -12,6 +12,7 @@ import com.cdtp_project.first.ui.model.LinkStatus
 import com.cdtp_project.first.ui.model.LiveUiState
 import com.cdtp_project.first.ui.model.PairedDevice
 import com.cdtp_project.first.ui.model.ResultUiState
+import com.cdtp_project.first.ui.model.TelemetryReadout
 import com.cdtp_project.first.ui.model.Verdict
 import com.cdtp_project.first.vision.Direction
 import com.cdtp_project.first.vision.MotionState
@@ -100,6 +101,15 @@ internal object SampleStates {
             ),
         ),
         selectedAddress = "24:6F:28:A1:3C:90",
+        telemetry = TelemetryReadout(
+            tiltDeg = -1.25f,
+            batteryPct = 78,
+            batteryMv = 11_870,
+            seq = 152,
+            robotTimeMs = 152_034,
+            lastDataAgeMs = 300,
+            stats = LinkStats(gapCount = 0, longestGapMs = 0, lostLines = 0, malformedLines = 1, meanIntervalMs = 1_003),
+        ),
     )
 
     val connectionEmpty = ConnectionUiState(devices = DeviceList.Loaded(emptyList()))

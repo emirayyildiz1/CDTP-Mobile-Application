@@ -28,6 +28,7 @@ import com.cdtp_project.first.ui.components.PrimaryAction
 import com.cdtp_project.first.ui.components.ScreenScaffold
 import com.cdtp_project.first.ui.components.SectionLabel
 import com.cdtp_project.first.ui.components.StatusStrip
+import com.cdtp_project.first.ui.components.TelemetryPanel
 import com.cdtp_project.first.ui.model.ConnectionUiState
 import com.cdtp_project.first.ui.model.DeviceList
 import com.cdtp_project.first.ui.model.LinkStatus
@@ -65,6 +66,7 @@ fun ConnectionScreen(
     ) {
         val gap = AppConfig.protocol.linkGapThresholdMs
         StatusStrip(level = state.link.level(gap), text = state.link.text(gap))
+        TelemetryPanel(state.telemetry)
 
         if (developerEnabled) {
             SectionLabel(stringResource(R.string.connection_source))
@@ -79,6 +81,7 @@ fun ConnectionScreen(
             }
         }
 
+        HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
         if (state.source == SourceKind.ROBOT_BLUETOOTH) {
             SectionLabel(stringResource(R.string.connection_devices))
             when (val list = state.devices) {
@@ -160,14 +163,20 @@ private fun ChoiceRow(
     }
 }
 
-@Preview(name = "Bağlı", widthDp = 400, heightDp = 760)
+@Preview(name = "Bağlı", widthDp = 384, heightDp = 1300)
 @Composable
 private fun ConnectionPreview() = CdtpTheme {
     ConnectionScreen(SampleStates.connection, true, {}, {}, {}, {}, {}, {}, {}, {})
 }
 
-@Preview(name = "Eşleşmiş cihaz yok · koyu", widthDp = 400, heightDp = 600, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "Akış yok · koyu", widthDp = 384, heightDp = 1200, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun ConnectionEmptyPreview() = CdtpTheme(darkTheme = true) {
     ConnectionScreen(SampleStates.connectionEmpty, false, {}, {}, null, {}, {}, {}, {}, {})
+}
+
+@Preview(name = "Bağlı · yatay", widthDp = 840, heightDp = 400)
+@Composable
+private fun ConnectionLandscapePreview() = CdtpTheme {
+    ConnectionScreen(SampleStates.connection, false, {}, {}, {}, {}, {}, {}, {}, {})
 }

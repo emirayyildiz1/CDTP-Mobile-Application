@@ -39,7 +39,26 @@
     <string name="link_gap">Veri gelmiyor · %1$s</string>
     <string name="link_reconnecting">Yeniden bağlanıyor · deneme %1$d</string>
 
+    <!-- Telemetri paneli (ana ekran) -->
+    <string name="tel_title">Telemetri</string>
+    <string name="tel_no_stream">Akış yok</string>
+    <string name="tel_tilt">Eğim</string>
+    <string name="tel_battery">Pil</string>
+    <string name="tel_battery_mv">Pil gerilimi</string>
+    <string name="tel_robot_time">Robot süresi</string>
+    <string name="tel_seq">Satır no</string>
+    <string name="quality_title">Bağlantı kalitesi</string>
+    <string name="q_last_data">Son veri</string>
+    <string name="q_interval">Satır aralığı</string>
+    <string name="q_gaps">Kopma</string>
+    <string name="q_lost">Kayıp satır</string>
+    <string name="q_malformed">Bozuk satır</string>
+    <string name="unit_s">s</string>
+    <string name="unit_s_ago">s önce</string>
+    <string name="unit_mv_short">mV</string>
+
     <!-- Bağlantı ekranı -->
+    <string name="connection_robot">Robot bağlantısı</string>
     <string name="connection_source">Veri kaynağı</string>
     <string name="source_robot">Robot (Bluetooth)</string>
     <string name="source_fake">Sahte veri</string>

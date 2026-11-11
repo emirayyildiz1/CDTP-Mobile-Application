@@ -20,9 +20,26 @@ object Formats {
     }
 
     /** Örn. "0,4 s". */
-    fun seconds(ms: Long): String {
+    fun seconds(ms: Long): String = secondsValue(ms) + " s"
+
+    /** Birimsiz saniye, bir ondalık, kesilerek. Örn. 449 → "0,4". */
+    fun secondsValue(ms: Long): String {
         val tenths = ms.coerceAtLeast(0) / 100
-        return "${tenths / 10},${tenths % 10} s"
+        return "${tenths / 10},${tenths % 10}"
+    }
+
+    /** Satır aralığı, birimsiz saniye, iki ondalık (kabul ölçütü 1,0 s ± 0,1 s). Örn. 1003 → "1,00". */
+    fun intervalValue(ms: Long): String =
+        BigDecimal(ms).movePointLeft(3).setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',')
+
+    /** Robotun açılıştan beri süresi. Örn. "02:32", bir saati aşarsa "1:02:03". */
+    fun uptime(ms: Long): String {
+        val total = ms.coerceAtLeast(0) / 1_000
+        val h = total / 3_600
+        val m = (total / 60) % 60
+        val s = total % 60
+        return if (h > 0) String.format(Locale.ROOT, "%d:%02d:%02d", h, m, s)
+        else String.format(Locale.ROOT, "%02d:%02d", m, s)
     }
 
     /** Eğim, bir ondalık, birimsiz (birim ayrı yazılır). Örn. "-1,3". */

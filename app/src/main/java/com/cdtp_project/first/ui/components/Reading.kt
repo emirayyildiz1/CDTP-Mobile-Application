@@ -19,7 +19,7 @@ import com.cdtp_project.first.R
 import com.cdtp_project.first.ui.theme.ReadingTextStyles
 
 /** Değer bilinmiyorsa gösterilen işaret. */
-const val NO_VALUE = "—"
+const val NO_VALUE = "--"
 
 /**
  * Ölçüm cihazı okuması: küçük etiket, büyük tabular değer, birim. Değer yoksa "—" ve birim

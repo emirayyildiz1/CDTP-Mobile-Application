@@ -13,6 +13,7 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 | G-04 | T | Bozuk, aralık dışı veya 128 karakteri aşan satır uygulamayı çökertmez; atlanır, sayılır ve `MALFORMED_LINE` olarak kaydedilir. (4) |
 | G-05 | T | `seq` boşlukları kayıp satır sayılır; `seq` geriye giderse `ROBOT_RESTART` olur ve hata sayılmaz. (4) |
 | G-06 | T | Bağlantı koparsa 0,5 s → 1 s → 2 s aralıkla otomatik yeniden bağlanılır; her deneme kaydedilir. (6) |
+| G-05 | – | `FakeTelemetrySourceTest` (skipSeq_…, robotRestart_…) | – | Adım 3: senaryolar üretiliyor; sayım LinkMonitor'da (adım 4) |
 | G-07 | Ş | Görev akışı: görev seçilir, Testi Başlat ile süre başlar, Testi Bitir veya otomatik bitiş koşuluyla biter; geçersiz geçişler reddedilir. (7) |
 | G-08 | Ş | Canlı izleme: sayaç, pil, eğim, hareket durumu, yön, bağlantı durumu ve son veri yaşı gösterilir (Ö4-2'nin gösterimi dahil). (9) |
 | G-09 | Ş | Statik Denge kuralı. (7-A) |
@@ -36,9 +37,11 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 
 | Kimlik | Birim testi | Entegrasyon testi | Kabul testi | Durum |
 |---|---|---|---|---|
-| G-02 | `UiModelsTest` (veriYasi_sinirda_kopmaDegil_asincaKopma) | – | – | Adım 2: durum şeridinin kopma gösterimi; ölçüm LinkMonitor'da (adım 4) |
+| G-01 | `TelemetryReadoutTest` | `FakeTelemetrySourceTest` (normal_birHz_…) | – | Adım 3: sahte kaynak 1 Hz; ana ekranda telemetri paneli (akış yokken "--") |
+| G-02 | `UiModelsTest` (veriYasi_sinirda_kopmaDegil_asincaKopma) | `FakeTelemetrySourceTest` (gap3s_…) | – | Adım 3: kopma senaryosu üretiliyor; ölçüm LinkMonitor'da (adım 4) |
 | G-03 | `TelemetryParserTest`, `LineAssemblerTest` | – | – | Adım 2: yazıldı, testler geçiyor |
-| G-04 | `TelemetryParserTest`, `LineAssemblerTest` | – | – | Adım 2: yazıldı, testler geçiyor; olay kaydına yazma adım 8 |
+| G-04 | `TelemetryParserTest`, `LineAssemblerTest` | `FakeTelemetrySourceTest` (malformed_…) | – | Adım 2: yazıldı, testler geçiyor; olay kaydına yazma adım 8 |
+| G-05 | – | `FakeTelemetrySourceTest` (skipSeq_…, robotRestart_…) | – | Adım 3: senaryolar üretiliyor; sayım LinkMonitor'da (adım 4) |
 | G-07 | `UiModelsTest` (gorevler_dortGrup_yonlendirmeDortAltGorev) | – | – | Adım 2: görev listesi ekranı; durum makinesi adım 6 |
 | G-08 | `FormatsTest`, `UiModelsTest` | – | – | Adım 2: Canlı izleme düzeni yazıldı; veri adım 3–4'te bağlanacak |
 | G-18 | `DeveloperModeTest`, `RouteTest` | – | KT-01 | Adım 1: KT-01 geçti (2026-11-11) |

@@ -1,6 +1,7 @@
 package com.cdtp_project.first.ui.model
 
 import com.cdtp_project.first.session.TaskType
+import com.cdtp_project.first.telemetry.TelemetrySample
 import com.cdtp_project.first.ui.components.StatusLevel
 import com.cdtp_project.first.vision.Direction
 import com.cdtp_project.first.vision.MotionState
@@ -44,6 +45,33 @@ data class LinkStats(
     val malformedLines: Int = 0,
     val meanIntervalMs: Long? = null,
 )
+
+/**
+ * Ana ekrandaki telemetri paneli: robottan gelen son satırın alanları ve bağlantı kalitesi.
+ * Akış yoksa tüm alanlar `null`'dır ve "--" gösterilir; hiçbir değer uydurulmaz.
+ */
+data class TelemetryReadout(
+    val tiltDeg: Float? = null,
+    val batteryPct: Int? = null,
+    val batteryMv: Int? = null,
+    val seq: Long? = null,
+    val robotTimeMs: Long? = null,
+    val lastDataAgeMs: Long? = null,
+    /** Akış/oturum yoksa `null`; sayaçlar da "--" gösterilir. */
+    val stats: LinkStats? = null,
+) {
+    companion object {
+        fun from(sample: TelemetrySample?, nowElapsedMs: Long, stats: LinkStats?) = TelemetryReadout(
+            tiltDeg = sample?.tiltDeg,
+            batteryPct = sample?.batteryPct,
+            batteryMv = sample?.batteryMv,
+            seq = sample?.seq,
+            robotTimeMs = sample?.robotTimeMs,
+            lastDataAgeMs = sample?.let { (nowElapsedMs - it.receivedAtElapsedMs).coerceAtLeast(0) },
+            stats = stats,
+        )
+    }
+}
 
 /** Canlı izleme ekranı. Bilinmeyen değer `null`'dır ve "—" gösterilir. */
 data class LiveUiState(
@@ -104,6 +132,7 @@ data class ConnectionUiState(
     val source: SourceKind = SourceKind.ROBOT_BLUETOOTH,
     val devices: DeviceList = DeviceList.NotLoaded,
     val selectedAddress: String? = null,
+    val telemetry: TelemetryReadout = TelemetryReadout(),
 )
 
 enum class Integrity { VERIFIED, BROKEN }

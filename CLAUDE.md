@@ -125,7 +125,7 @@ Görevler (başlangıç değerleri; tam kurallar `prompt.txt` bölüm 7):
 11. `tools/fake_robot.py` + README; bilgisayarla uçtan uca deneme.
 12. Geliştirici ekranı; son görsel düzeltmeler; elle kabul kontrolleri.
 
-**Mevcut durum (2026-11-10):** Uygulama `prompt.txt`'ye göre sıfırdan yeniden yazılıyor; eski taslağa göre yazılmış kod silindi (git geçmişinde, `5d74e87` ve öncesi). Adım 1 yazıldı, derleniyor ve birim testleri geçiyor; telefonda KT-01 ve kullanıcı onayı bekliyor. Adımların güncel durumu `docs/izlenebilirlik.md`'de tutulur.
+**Mevcut durum (2026-11-11):** Uygulama `prompt.txt`'ye göre sıfırdan yeniden yazılıyor; eski taslağa göre yazılmış kod silindi (git geçmişinde, `5d74e87` ve öncesi). Adım 1–3 tamam (KT-01 geçti). Ekranlar durum modelleriyle (`ui/model`) yazıldı ve henüz veri katmanına bağlı değil; bağlama adım 4'ten itibaren. Adımların güncel durumu `docs/izlenebilirlik.md`'de tutulur.
 
 ## Testler ve kabul
 - Zorunlu birim testleri ve sınır değerleri `prompt.txt` bölüm 11'de: `TelemetryParser`, `LinkMonitor`, `Evaluator` (0,79 / 0,80 / 1,20 / 1,21 m; 29,9 / 30,0 s; 5,0 / 5,1 s), `HashChain`, `TestSession`.

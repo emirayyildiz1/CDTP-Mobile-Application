@@ -52,4 +52,18 @@ class FormatsTest {
         assertEquals("0,80 m", Formats.meters(0.8f))
         assertEquals("1,21 m", Formats.meters(1.21f))
     }
+
+    @Test
+    fun birimsizDegerler_kutucuklarIcin() {
+        assertEquals("0,4", Formats.secondsValue(449))
+        assertEquals("1,00", Formats.intervalValue(1_003))
+        assertEquals("0,95", Formats.intervalValue(951))
+    }
+
+    @Test
+    fun robotSuresi_saatVarsaSaatli() {
+        assertEquals("00:00", Formats.uptime(0))
+        assertEquals("02:32", Formats.uptime(152_034))
+        assertEquals("1:02:03", Formats.uptime(3_723_000))
+    }
 }
