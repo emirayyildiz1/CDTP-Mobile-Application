@@ -1,3 +1,30 @@
 <resources>
     <string name="app_name">CDTP</string>
+
+    <!-- Ekran başlıkları -->
+    <string name="screen_connection">Bağlantı</string>
+    <string name="screen_task_select">Görev seçimi</string>
+    <string name="screen_live">Canlı izleme</string>
+    <string name="screen_result">Sonuç</string>
+    <string name="screen_history">Geçmiş</string>
+    <string name="screen_settings">Ayarlar</string>
+    <string name="screen_developer">Geliştirici</string>
+
+    <!-- Eylemler -->
+    <string name="action_back">Geri</string>
+    <string name="action_open_task_select">Görev seçimine geç</string>
+    <string name="action_start_test">Testi Başlat</string>
+    <string name="action_finish_test">Testi Bitir</string>
+    <string name="action_new_test">Yeni test</string>
+
+    <!-- Ayarlar -->
+    <string name="settings_version">Sürüm</string>
+
+    <!-- İskelet aşaması: ekran içerikleri sonraki adımlarda yazılacak -->
+    <string name="placeholder_connection">Veri kaynağı ve eşleşmiş cihaz listesi burada yer alacak.</string>
+    <string name="placeholder_task_select">Dört görev ve Yönlendirme alt görevleri burada listelenecek.</string>
+    <string name="placeholder_live">Sayaç, pil, eğim, hareket durumu ve yön burada gösterilecek.</string>
+    <string name="placeholder_result">Karar, ölçüt tablosu ve telemetri özeti burada gösterilecek.</string>
+    <string name="placeholder_history">Kayıtlı test oturumları burada salt okunur listelenecek.</string>
+    <string name="placeholder_developer">Sahte veri senaryoları, ham satır günlüğü ve bağlantı istatistikleri burada yer alacak.</string>
 </resources>

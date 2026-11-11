@@ -1,0 +1,464 @@
+MOBİL DEĞERLENDİRME UYGULAMASI – GELİŞTİRME TALİMATI
+İki Tekerlekli Ev İçi Hasta Destek Robotu · YTÜ EEF ÇDTP 2026–2027 Güz
+Sorumlu: Emir Ayyıldız (Mobil uygulama ve telefon–robot haberleşmesi)
+
+==============================================================================
+0. NASIL ÇALIŞACAKSIN
+==============================================================================
+
+Sen bu projede Android uygulamasını yazan kıdemli bir mobil geliştiricisin.
+Bu belge tek kaynak; burada yazmayan bir özelliği ekleme.
+
+Çalışma kuralları:
+- İşleri bölüm 12'deki sırayla yap. Her adımın sonunda proje derlenmeli ve
+  o adımın testleri geçmeli. Sonra yaptığını 3–5 satırda özetle ve bir sonraki
+  adıma geçmeden onay bekle.
+- Belirsiz bir noktada tahmin yürütme. Bölüm 13'teki açık sorulardan biriyse
+  belgede yazan varsayımla ilerle ve bunu özetinde belirt; değilse sor.
+- Protokolü (bölüm 4), değerlendirme eşiklerini (bölüm 7) ve rapor içeriğini
+  (bölüm 8) kendi kendine değiştirme. Bunlar diğer ekiplerle anlaşmaya bağlı.
+- Her değer (eşik, süre, UUID, alan sırası) koda gömülü sabit olarak dağılmasın;
+  tek bir yapılandırma dosyasında/nesnesinde toplansın.
+- İnternet izni, analitik, reklam, oturum açma, bulut senkronizasyonu yok.
+
+==============================================================================
+1. PROJE BAĞLAMI
+==============================================================================
+
+Robot iki tekerlek üzerinde kendini dengeleyen, ilaç kutusu taşıyan bir robot.
+Kullanıcı eldivenle (5 komut: ileri, geri, sağ, sol, dur) robotu yönlendirir;
+robot görev sonunda şarj istasyonuna kendisi yerleşir.
+
+Bu uygulamanın işi: robotun görevlerini İZLEMEK, ÖLÇMEK, OTOMATİK
+DEĞERLENDİRMEK ve DEĞİŞTİRİLEMEZ BİR RAPOR üretmek. Uygulama robota komut
+GÖNDERMEZ; bağlantı tek yönlüdür (robot → telefon). Şartname telefondan
+manuel komut verilmesini kabul testinde yasaklıyor.
+
+Uygulamanın final değerlendirmesinde puanlandığı dört madde (her biri geçti/kaldı):
+  Ö4-1  Uygulama robotla kablosuz bağlantı kurar; şarj durumu ve güncel eğim
+        açısı canlı gösterilir; iletişim 1 Hz'dir.
+  Ö4-2  Robotun hareket ve yön bilgisi kameradan tespit edilir ve anlık
+        gösterilir. (Görüntü işleme ayrı ekip üyesinde — bkz. bölüm 2.)
+  Ö4-3  Arayüzden seçilen göreve göre görevin başarılı olup olmadığı OTOMATİK
+        değerlendirilir.
+  Ö4-4  Her test video veya ZAMAN DAMGALI KAYITLA otomatik sonuç raporu üretir;
+        sonuç sonradan elle "geçti" olarak değiştirilemez.
+Ayrıca Ö5 (bütünleşik görev) her tekrarın sonunda uygulamanın sonuç kaydı
+üretmesini şart koşar.
+
+Şartnamedeki diğer sayısal kurallar:
+  - Bağlantı uygulama çalışırken 2 s'den uzun kopmamalı.
+  - Süre ölçümünde tolerans ±2 s (referans: jüri kronometresi).
+  - Yaklaşık 1 m hareketin kabul aralığı 0,8–1,2 m.
+  - Şarj, doğru yerleşmeden sonra en geç 5 s içinde başlamalı.
+
+==============================================================================
+2. KAPSAM
+==============================================================================
+
+YAPILACAK:
+  - Bluetooth (klasik, SPP) telemetri istemcisi ve sahte telemetri kaynağı
+  - Bağlantı izleme (2 s kuralı, kayıp satır, kopma istatistiği)
+  - Ekranlar: Bağlantı, Görev seçimi, Canlı izleme, Sonuç, Geçmiş, Geliştirici
+  - Görev akışı (Testi Başlat / Testi Bitir) ve görev bazlı otomatik değerlendirme
+  - Zaman damgalı, değiştirilemez kayıt ve PDF rapor
+  - Bilgisayardan Bluetooth ile test için Python gönderici betiği (bölüm 10)
+
+YAPILMAYACAK:
+  - GÖRÜNTÜ İŞLEME. Kamera, OpenCV, ArUco, video kaydı bu görevin dışında.
+    Bunu ayrı bir ekip üyesi geliştiriyor ve son haftalarda uygulamaya
+    bağlanacak. Senin yapacağın: yalnızca ortak bir VisionSource arayüzü ve
+    bunun SAHTE bir uygulaması (bölüm 5.4). Gerçek görüntü işleme koduna yer
+    aç, ama yazma.
+  - Robota komut gönderme, eldivenle ilgili herhangi bir şey.
+  - iOS, tablet düzeni, çoklu dil (arayüz yalnız Türkçe).
+
+==============================================================================
+3. ÖNEMLİ KISIT: ELİMİZDE ESP32 YOK
+==============================================================================
+
+Robot tarafındaki ESP32 henüz hazır değil; test edebileceğimiz bir ESP32
+kartımız da yok. Bu yüzden:
+  1. Uygulamanın tamamı önce SAHTE telemetri kaynağıyla çalışır hale gelecek.
+  2. Gerçek Bluetooth kodu, ESP32 yerine Windows bilgisayarla test edilecek:
+     bilgisayar telefonla eşleştirilir, Windows'ta "Gelen" (incoming) Bluetooth
+     COM portu açılır, bir Python betiği bu porta protokol satırları yazar
+     (bölüm 10). Uygulama bilgisayara SPP ile bağlanır.
+  3. ESP32'ye özgü davranışlar (gönderim zamanlamasındaki sapma, menzil,
+     ESP32 ile eşleşme ayrıntıları, yeniden bağlanma süresi) şimdi
+     doğrulanamaz. Kodu bunlara dayanıklı yaz, ama bunları "test edildi"
+     olarak raporlama.
+  4. Emülatör kullanılmaz (Bluetooth desteklemiyor). Tüm testler gerçek
+     Android telefonda yapılır.
+
+==============================================================================
+4. TELEMETRİ PROTOKOLÜ (taslak, robot tarafıyla onaylanacak)
+==============================================================================
+
+Taşıma: Klasik Bluetooth, SPP (RFCOMM).
+  SPP UUID: 00001101-0000-1000-8000-00805F9B34FB
+SPP bir bayt akışıdır, paket sınırı yoktur. Bu yüzden:
+  - Robot saniyede bir TEK SATIR gönderir, satır '\n' ile biter ('\r' gelirse
+    yok sayılır).
+  - Kodlama ASCII. Alanlar virgülle ayrılır, ondalık ayırıcı NOKTADIR.
+
+Satır biçimi:
+  seq,t_ms,battery_pct,tilt_deg[,battery_mv]
+
+  seq          tam sayı ≥ 0, her satırda 1 artar (kayıp satır tespiti için)
+  t_ms         robotun açılışından beri geçen süre, ms, tam sayı ≥ 0
+  battery_pct  pil düzeyi, tam sayı 0–100
+  tilt_deg     eğim açısı, derece, ondalıklı, işaretli (örn. -1.25)
+  battery_mv   İSTEĞE BAĞLI 5. alan, pil gerilimi mV. Gelirse kullanılır,
+               gelmezse sorun yok. (Açık soru: bkz. bölüm 13.)
+
+Örnek:  152,152034,78,-1.25
+Örnek:  153,153035,78,-0.98,11870
+
+Çözümleme kuralları (TelemetryParser saf fonksiyon olacak):
+  - 4 veya 5 alan kabul edilir; diğer her durum "bozuk satır".
+  - Sayıya çevrilemeyen alan, aralık dışı değer (battery_pct ∉ [0,100],
+    |tilt_deg| > 90, negatif seq/t_ms) → bozuk satır.
+  - 128 karakteri aşan satır → bozuk satır (ve tampon temizlenir).
+  - Bozuk satır uygulamayı ASLA çökertmez; atlanır, sayacı artar ve olay
+    kaydına "MALFORMED_LINE" olarak yazılır (satırın kendisiyle birlikte).
+  - seq geriye giderse (robot yeniden başladı) bu "ROBOT_RESTART" olayıdır;
+    sayaçlar yeni seq'ten devam eder, hata sayılmaz.
+  - Her başarılı satır, telefonun geliş anı (SystemClock.elapsedRealtime)
+    ile birlikte TelemetrySample olur.
+
+==============================================================================
+5. MİMARİ
+==============================================================================
+
+5.1 Teknoloji
+  - Kotlin, Jetpack Compose, Material 3, Navigation Compose
+  - minSdk 26, targetSdk en güncel kararlı sürüm
+  - Kotlin Coroutines + Flow / StateFlow. Bluetooth G/Ç ana thread'de yapılmaz.
+  - Room (kayıt), kotlinx.serialization (olay JSON'u)
+  - Android PdfDocument (rapor), FileProvider (raporu paylaşma)
+  - Bağımlılık enjeksiyonu: basit bir manuel AppContainer yeterli.
+  - Test: JUnit, kotlinx-coroutines-test, (isteğe bağlı) Turbine.
+  - Ek kütüphane ekleyeceksen önce gerekçesini yaz.
+
+5.2 Paket yapısı (öneri)
+  app/
+    telemetry/   TelemetrySample, TelemetryParser, TelemetrySource,
+                 FakeTelemetrySource, BluetoothTelemetrySource, LinkMonitor
+    vision/      VisionSample, VisionSource, FakeVisionSource   (yalnız arayüz)
+    session/     TestSession durum makinesi, TaskType, saat yardımcıları
+    evaluation/  EvaluationConfig, Evaluator (saf fonksiyonlar), TaskResult
+    record/      Room varlıkları, append-only DAO, HashChain, ReportBuilder (PDF)
+    ui/          ekranlar, tema, ortak bileşenler
+    devtools/    Geliştirici ekranı ve sahte senaryolar
+
+5.3 Telemetri katmanı
+  interface TelemetrySource {
+      val samples: Flow<TelemetrySample>
+      val connection: StateFlow<ConnectionState>   // Disconnected, Connecting,
+                                                   // Connected, Reconnecting(attempt)
+      suspend fun start(); suspend fun stop()
+  }
+  - FakeTelemetrySource: 1 Hz satır METNİ üretir ve gerçek parser'dan geçirir
+    (böylece parser da test edilmiş olur). Senaryolar:
+      NORMAL       sabit pil, küçük gürültülü eğim (±1°)
+      GAP_3S       ara sıra 3 s sessizlik (kopma testi)
+      SKIP_SEQ     ara sıra seq atlama
+      MALFORMED    ara sıra bozuk satır
+      RECOVERY     eğim 10°'den 0°'a sönümlü salınımla döner
+      CHARGING     belirli bir anda pil gerilimi ve yüzdesi artmaya başlar
+      ROBOT_RESTART seq ve t_ms sıfırlanır
+  - LinkMonitor (TelemetrySource'tan bağımsız, saf mantık + saat enjekte edilir):
+      * Son satırın geliş zamanını monotonik saatle tutar.
+      * 2000 ms'yi aşan her boşluk bir KOPMA olayıdır; başlangıcı, bitişi ve
+        süresi kaydedilir. Bağlantı kesilmese bile veri gelmiyorsa kopmadır.
+      * İstatistik: kopma sayısı, en uzun kopma (ms), kayıp satır sayısı
+        (seq boşluklarından), bozuk satır sayısı, ortalama satır aralığı.
+      * Canlı ekranda "Son veri: 0,4 s önce" gösterimi için akış verir.
+
+5.4 Görüntü işleme arayüzü (YALNIZ ARAYÜZ + SAHTE KAYNAK)
+  data class VisionSample(
+      val atElapsedMs: Long,
+      val motion: MotionState?,     // STATIC, MOVING, TURNING (null = bilinmiyor)
+      val direction: Direction?,    // FORWARD, BACKWARD, LEFT, RIGHT
+      val positionM: PointM?,       // istasyona göre saha koordinatı, metre
+      val headingDeg: Float?,
+      val distanceTravelledM: Float?,
+      val docked: Boolean?,
+      val boxOnRobot: Boolean?,
+      val markerVisible: Boolean
+  )
+  interface VisionSource { val samples: Flow<VisionSample> }
+  - FakeVisionSource, Geliştirici ekranından seçilen senaryoya göre veri üretir
+    (ör. "1 m ileri git ve dur", "sağa 90° dön", "istasyona yerleş",
+    "kutu düştü"). Gerçek modül geldiğinde aynı arayüz uygulanacak.
+  - Alan adları görüntü işleme sorumlusuyla netleşecek; değişirse yalnız bu
+    dosya değişmeli.
+  - "Toparlanma" durumu kameradan değil, TELEMETRİDEN (eğim) çıkarılır
+    (bölüm 7).
+
+==============================================================================
+6. BLUETOOTH (KLASİK, SPP) AYRINTILARI
+==============================================================================
+
+  - İzinler:
+      Android 12+ (API 31+): BLUETOOTH_CONNECT (çalışma anında istenir).
+      Android 11 ve altı: BLUETOOTH (maxSdkVersion 30).
+      Tarama yapılmayacak; BLUETOOTH_SCAN ve konum izni İSTENMEZ.
+  - Eşleştirme Android'in kendi Bluetooth ayarlarından yapılır. Uygulama
+    yalnızca eşleşmiş cihazları listeler. Liste boşsa kullanıcıyı ayarlara
+    yönlendiren net bir mesaj gösterilir.
+  - Bluetooth kapalıysa açma isteği gösterilir.
+  - Bağlantı: createRfcommSocketToServiceRecord(SPP UUID), connect() IO
+    dispatcher'da. Bağlanmadan önce cancelDiscovery() çağrılır.
+  - Okuma: InputStream'i satır satır oku; satır biriktirme tamponunu kendin
+    yönet (yarım satırları birleştir, 128 karakter sınırı).
+  - Yeniden bağlanma: soket hata verirse veya okuma biterse otomatik dene.
+    Bekleme aralığı 0,5 s → 1 s → 2 s, sonra 2 s'de sabit. Kullanıcı
+    "Bağlantıyı kes" demediği sürece dener. Her deneme olay kaydına girer.
+  - Son kullanılan cihaz hatırlanır ve uygulama açılınca ona bağlanmayı önerir.
+  - Test sürerken: ekran açık kalır (FLAG_KEEP_SCREEN_ON) ve bağlantı bir
+    foreground service içinde tutulur (Android 14+ için
+    foregroundServiceType="connectedDevice" ve
+    FOREGROUND_SERVICE_CONNECTED_DEVICE izni; bildirim izni Android 13+).
+  - Soket her durumda kapatılır (uygulama kapanırken, kaynak değişirken).
+
+==============================================================================
+7. GÖREVLER VE OTOMATİK DEĞERLENDİRME
+==============================================================================
+
+Görev akışı (TestSession durum makinesi):
+  BOŞTA → GÖREV SEÇİLDİ → ÇALIŞIYOR → BİTTİ → DEĞERLENDİRİLDİ → (kayıt kapandı)
+  - "Testi Başlat": monotonik saat başlar, kayıt açılır, başlangıç anındaki
+    telemetri ve bağlantı durumu kaydedilir.
+  - Bitiş: kullanıcı "Testi Bitir"e basar YA DA görevin otomatik bitiş koşulu
+    sağlanır (aşağıda). Şartname ikisine de izin veriyor.
+  - Bitişten sonra karar otomatik verilir; kullanıcı kararı DEĞİŞTİREMEZ.
+    Kullanıcı yalnızca isteğe bağlı bir not ekleyebilir; not ayrı bir olay
+    olarak zincire girer, kararı etkilemez.
+  - Süreler yalnızca SystemClock.elapsedRealtime ile ölçülür. Duvar saati
+    (System.currentTimeMillis) yalnız raporda tarih/saat göstermek içindir.
+
+Görev tipleri ve kurallar. TÜM eşikler EvaluationConfig'te durur; aşağıdaki
+değerler başlangıç değerleridir, ekip onayıyla değişebilir. Her kural saf
+fonksiyon olarak yazılır ve birim testi olur. Her karar, gerekçesini
+(hangi ölçüt sağlandı/sağlanmadı, ölçülen değer) içerir.
+
+  A) STATİK DENGE
+     Geçti: test süresi ≥ 30 s VE süre boyunca hareket durumu STATIC VE
+     |eğim| hiçbir an 30°'yi aşmadı (devrilme yok) VE kutu robot üzerinde.
+     Otomatik bitiş: 30 s dolunca.
+
+  B) YÖNLENDİRME — kullanıcı alt görevi seçer:
+     B1 "1 m ileri + 3 s dur", B2 "1 m geri + 3 s dur",
+     B3 "Sağa dönüş", B4 "Sola dönüş"
+     B1/B2 geçti: algılanan yön seçilenle aynı VE kat edilen mesafe
+       0,8–1,2 m VE ardından ≥ 3 s STATIC VE kutu robot üzerinde.
+     B3/B4 geçti: algılanan dönüş yönü doğru VE yön açısı değişimi
+       90° ± 30° (eşik açık soru) VE kutu robot üzerinde.
+     Otomatik bitiş: B1/B2'de 3 s duruş tamamlanınca; B3/B4'te dönüş
+     bitip robot 2 s STATIC kalınca.
+
+  C) ŞARJ ETME
+     Geçti: docked=true olduktan sonra en geç 5 s içinde şarj başlangıcı
+     tespit edildi. Şarj başlangıcı = docked VE eğim sabit (son 2 s'de
+     değişim < 2°) VE pil göstergesi yükseliyor. "Yükseliyor":
+     battery_mv varsa son 3 s'de ≥ 50 mV artış; yoksa battery_pct'de artış.
+     Not: battery_pct tam sayı olduğu için 5 s'de artmayabilir; bu yüzden
+     battery_mv alanı önemli (bölüm 13). Ölçülen gecikme raporda yazar.
+
+  D) BÜTÜNLEŞİK GÖREV (Ö5)
+     Adımlar sırayla izlenir ve her adımın zamanı kaydedilir:
+     1) başlangıçta ≥ 5 s STATIC, 2) hareket (yaklaşık 1 m ve yön değişimi),
+     3) hedefte ≥ 5 s STATIC ve kutu robot üzerinde,
+     4) istasyona yerleşme ve C'deki şarj başlangıcı kuralı.
+     Geçti: dört adımın hepsi sağlandı VE kutu hiçbir an düşmedi.
+
+  TOPARLANMA (tüm görevlerde canlı durum olarak gösterilir, telemetriden):
+     |eğim| ≥ 8° olduktan sonra 10 s içinde |eğim| ≤ 2°'ye dönüp en az 1 s
+     orada kalırsa "toparlandı". Bu sırada canlı durum "Toparlanma" yazar.
+
+  Görüntü verisi yoksa (markerVisible=false veya alan null): o ölçüt
+  "ÖLÇÜLEMEDİ" olur ve karar KALDI'dır; raporda nedeni açıkça yazar.
+  Uygulama asla eksik veriyle "geçti" vermez.
+
+==============================================================================
+8. KAYIT, DEĞİŞTİRİLEMEZLİK VE RAPOR
+==============================================================================
+
+Kayıt modeli (Room):
+  - TestSession: id, görev tipi, alt görev, cihaz adı, başlangıç (duvar
+    saati + monotonik), bitiş, karar, karar gerekçeleri, son hash.
+  - EventRecord: sessionId, sıra no, monotonik zaman, tür
+    (TEST_STARTED, TELEMETRY, VISION, LINK_GAP, MALFORMED_LINE,
+    ROBOT_RESTART, RECONNECT_ATTEMPT, TEST_ENDED, DECISION, NOTE),
+    JSON gövde, prevHash, hash.
+  - DAO'larda UPDATE ve DELETE YOKTUR; yalnız INSERT. Bir oturum kapanınca
+    o oturuma olay eklenemez (NOTE hariç, o da zincire eklenir).
+
+Hash zinciri:
+  hash = SHA-256( prevHash + kanonik JSON(olay) ); ilk olayın prevHash'i
+  oturum kimliğinden türetilir. Oturumun son hash'i raporda yazar.
+  verify(sessionId) fonksiyonu zinciri baştan hesaplar; tek bir bayt
+  değişmişse "Kayıt bütünlüğü bozuk" sonucu verir. Geçmiş ekranında her
+  oturum için doğrulama durumu gösterilir.
+  (Not: Bu, root erişimli birinin dosyayı değiştirmesini engellemez ama
+  değişikliği tespit eder; şartnamenin "elle geçti yapılamaz" şartını
+  arayüzde düzenleme olmaması + bu tespit karşılar.)
+
+Rapor (PDF, test bitince otomatik üretilir, paylaşılabilir):
+  1. Başlık: görev, alt görev, tarih-saat, cihaz, uygulama sürümü
+  2. KARAR (GEÇTİ / KALDI) ve her ölçütün ölçülen değeri ile eşiği
+  3. Süre (s, 0,1 s çözünürlük), kat edilen mesafe (m), son konum
+  4. Telemetri özeti: satır sayısı, ortalama aralık, kopma sayısı,
+     en uzun kopma, kayıp ve bozuk satır sayısı, min/maks eğim, pil başı/sonu
+  5. Zaman çizelgesi: önemli olaylar (başlangıç, kopmalar, yerleşme,
+     şarj başlangıcı, bitiş) monotonik zamanla
+  6. Son hash ve "Bu rapor değiştirilemez kayıttan üretilmiştir" notu
+  Ayrıca olay kaydı JSON olarak dışa aktarılabilir.
+  Video yok (görüntü işleme kapsamında); şartname "video veya zaman damgalı
+  kayıt" dediği için zaman damgalı kayıt yeterlidir.
+
+==============================================================================
+9. ARAYÜZ
+==============================================================================
+
+Kullanım bağlamı: Telefon test sırasında masa tipi tutucuda, robotun
+1,2–2 m uzağında durur; jüri ve öğrenci ekrana 1–2 m'den bakar. Canlı izleme
+ekranı bu mesafeden okunabilir olmalı. Uygulama hem dikey hem yatay çalışır;
+canlı izleme ekranı yatay için tasarlanır (solda ileride kamera önizlemesi
+gelecek alan, sağda ölçümler).
+
+Tasarım dili — sade, teknik, ölçüm cihazı gibi:
+  - Material 3 tabanlı, kendi renk şemasıyla. Dinamik renk (Material You)
+    KAPALI; uygulama her telefonda aynı görünmeli.
+  - Nötr zemin (açık temada hafif sıcak gri-beyaz, koyu temada koyu lacivert-
+    gri), TEK vurgu rengi (koyu petrol mavisi) yalnız birincil eylemlerde.
+  - Anlamsal renkler yalnızca durum için: yeşil = bağlı/geçti,
+    amber = uyarı/yeniden bağlanıyor, kırmızı = kopma/kaldı. Renk tek başına
+    anlam taşımaz; her durumda yazı ve ikon da vardır.
+  - Tipografi: sistem yazı tipi (Roboto). Sayılar tabular (eş genişlikli)
+    rakamlarla; telemetri değerleri büyük (48–64 sp), etiketleri küçük ve
+    sakin. Birimler her zaman yazılır (%, °, s, m).
+  - 8 dp ızgara, cömert boşluk, kartları yalnız gerçekten ayrı bir nesneyi
+    çerçevelemek için kullan.
+  - Açık ve koyu tema ikisi de desteklenir ve ikisi de özenle ayarlanır.
+  - Erişilebilirlik: dokunma alanları ≥ 48 dp, kontrast WCAG AA, TalkBack
+    etiketleri.
+
+KAÇINILACAKLAR (yapay zekâ üretimi hissi veren her şey):
+  emoji, gradyan arka planlar, cam efekti/blur, neon renkler, her karta gölge,
+  her yerde yuvarlak hap butonlar, gereksiz animasyon, "Hoş geldiniz!" gibi
+  boş karşılama metinleri, anlamsız illüstrasyonlar, ikon yığınları.
+
+Ekranlar:
+  1) BAĞLANTI
+     Veri kaynağı: Robot (Bluetooth) / Sahte veri (yalnız geliştirici modunda).
+     Eşleşmiş cihaz listesi, son kullanılan cihaz üstte. Bağlan / Bağlantıyı
+     kes. Durum satırı: "Bağlı · ROBOT-01 · son veri 0,3 s önce".
+     Boş liste: "Eşleşmiş cihaz yok. Robotu önce telefonun Bluetooth
+     ayarlarından eşleştirin." + Ayarları aç butonu.
+  2) GÖREV SEÇİMİ
+     Dört görev ve Yönlendirme için dört alt görev. Her seçenekte bir satırlık
+     başarı koşulu yazar (ör. "30 s dengede kalmalı"). Bağlantı yoksa
+     "Testi Başlat" pasif ve nedeni yazılı.
+  3) CANLI İZLEME
+     Üst şerit: görev adı, bağlantı durumu, son veri yaşı.
+     Büyük sayaç (mm:ss.s).
+     Büyük okumalar: Pil (%), Eğim (°), Hareket durumu, Yön.
+     Küçük satır: kopma sayısı, en uzun kopma, kayıp satır.
+     Görüntü verisi yoksa hareket ve yön alanında "Kamera bağlı değil" yazar.
+     Tek büyük eylem: "Testi Bitir". Yanlışlıkla basmaya karşı basılı tutma
+     veya ikinci onay.
+     Kopma anında ekranın tamamı bağırmaz; durum şeridi amber/kırmızıya döner
+     ve "Veri gelmiyor · 2,4 s" yazar.
+  4) SONUÇ
+     En üstte büyük GEÇTİ / KALDI. Altında ölçüt tablosu: ölçüt · ölçülen ·
+     eşik · durum. Telemetri özeti. Butonlar: Raporu paylaş, Yeni test.
+     Not ekleme alanı (karar değişmez).
+  5) GEÇMİŞ (salt okunur)
+     Oturum listesi: tarih, görev, karar, bütünlük durumu. Ayrıntıya girilir,
+     rapor tekrar paylaşılır. Silme ve düzenleme YOK.
+  6) GELİŞTİRİCİ (gizli: Ayarlar'da sürüm satırına 7 kez dokununca açılır)
+     Sahte telemetri senaryosu, sahte görüntü senaryosu, canlı ham satır
+     günlüğü, LinkMonitor istatistikleri, EvaluationConfig değerlerinin
+     salt okunur listesi.
+
+Metin dili: Türkçe, kısa, etken çatı, teknik ama anlaşılır. Hata mesajları
+neyin olduğunu ve ne yapılacağını söyler ("Bluetooth kapalı. Açmak için
+dokunun."), özür dilemez, belirsiz değildir.
+
+==============================================================================
+10. BİLGİSAYARDAN BLUETOOTH TEST DÜZENEĞİ (ESP32 YERİNE)
+==============================================================================
+
+tools/fake_robot.py adında bir Python 3 betiği yaz (pyserial kullanır):
+  - Argümanlar: --port COM5 --scenario normal|gap|skip|malformed|recovery|
+    charging|restart --hz 1
+  - Bölüm 4'teki biçimde satır üretir ve porta yazar, aynı satırı konsola da
+    basar. Senaryolar FakeTelemetrySource ile aynı davranışı üretir.
+  - Ctrl+C ile temiz kapanır.
+tools/README_test.txt içinde Windows kurulumunu adım adım yaz:
+  telefonu bilgisayarla eşleştirme → Bluetooth ayarları → Diğer Bluetooth
+  ayarları → COM Bağlantı Noktaları → Ekle → Gelen → oluşan COM numarasını
+  betiğe verme → uygulamada bilgisayarı cihaz olarak seçme.
+
+==============================================================================
+11. TESTLER VE KABUL
+==============================================================================
+
+Birim testleri (zorunlu):
+  - TelemetryParser: geçerli 4 ve 5 alanlı satır, eksik/fazla alan, harf,
+    virgüllü ondalık, aralık dışı değer, uzun satır, boş satır, '\r\n'.
+  - LinkMonitor: 1 Hz düzenli akış → kopma 0; 3 s boşluk → 1 kopma, süre
+    doğru; seq atlama → kayıp sayısı doğru; ROBOT_RESTART.
+  - Evaluator: her görev için en az bir geçen ve iki kalan senaryo, sınır
+    değerleri (0,79 / 0,80 / 1,20 / 1,21 m; 29,9 / 30,0 s; 5,0 / 5,1 s).
+  - HashChain: zincir doğrulanır; tek alanı değiştirilmiş olay tespit edilir.
+  - TestSession: geçersiz geçişler reddedilir (ör. bitmiş teste olay ekleme).
+
+Elle kabul kontrolleri (gerçek telefonda):
+  1. Sahte kaynakla 30 dk kesintisiz çalışma; çökme yok, bellek artmıyor.
+  2. Bilgisayar betiğiyle 10 dk: ortalama aralık 1,0 s ± 0,1 s, kopma 0.
+  3. Betiği durdur/başlat: kopma kaydı doğru, uygulama kendiliğinden
+     yeniden bağlanır.
+  4. Ekran kilitlenip açılınca ve uygulama arka plana alınıp geri gelince
+     test sürmeye devam eder.
+  5. Her görev tipinde sahte verilerle doğru karar; PDF rapor açılıyor ve
+     paylaşılabiliyor; Geçmiş'te bütünlük "doğrulandı".
+  6. Süre ölçümü kronometreyle karşılaştırıldığında ±0,5 s içinde.
+
+==============================================================================
+12. UYGULAMA SIRASI
+==============================================================================
+
+  1. Proje iskeleti, tema (açık/koyu), navigasyon, boş ekranlar.
+  2. TelemetrySample + TelemetryParser + testleri.
+  3. TelemetrySource arayüzü + FakeTelemetrySource (tüm senaryolar).
+  4. LinkMonitor + testleri; Canlı izleme ekranı sahte veriyle.
+  5. VisionSource arayüzü + FakeVisionSource.
+  6. TestSession durum makinesi + Görev seçimi ekranı.
+  7. EvaluationConfig + Evaluator + testleri; Sonuç ekranı.
+  8. Room kayıt + HashChain + testleri; Geçmiş ekranı.
+  9. PDF rapor + paylaşma.
+ 10. BluetoothTelemetrySource + izin akışı + Bağlantı ekranı +
+     foreground service.
+ 11. tools/fake_robot.py + README; bilgisayarla uçtan uca deneme.
+ 12. Geliştirici ekranı; son görsel düzeltmeler; elle kabul kontrolleri.
+
+Her adımın sonunda: derleniyor, testler geçiyor, kısa özet, onay bekle.
+
+==============================================================================
+13. AÇIK SORULAR (varsayımla ilerle, özetinde belirt)
+==============================================================================
+
+  - battery_mv alanı protokole eklenecek mi? (Varsayım: isteğe bağlı 5. alan.)
+  - Robot tarafında satırı kim gönderiyor ve alan sırası onaylandı mı?
+    (Varsayım: bölüm 4 geçerli.)
+  - Dönüş görevinde kabul edilen açı toleransı? (Varsayım: 90° ± 30°.)
+  - Devrilme eşiği? (Varsayım: |eğim| > 30°.)
+  - Bütünleşik görevin bitiş koşulu ve "kutu durumu"nun tam tanımı?
+    (Varsayım: bölüm 7-D.)
+  - VisionSample alan adları görüntü işleme tarafıyla netleşecek.
+  - Robot cihaz adı (Varsayım: "ROBOT-" ile başlar; yalnız sıralamada öne
+    almak için kullanılır, filtre değildir.)
