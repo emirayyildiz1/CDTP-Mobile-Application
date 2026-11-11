@@ -36,9 +36,14 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 
 | Kimlik | Birim testi | Entegrasyon testi | Kabul testi | Durum |
 |---|---|---|---|---|
-| G-18 | `DeveloperModeTest`, `RouteTest` | – | KT-01 | Adım 1: iskelet ve navigasyon yazıldı, birim testleri geçiyor; KT-01 telefonda bekliyor |
-| G-19 | – | – | KT-01 | Adım 1: tema yazıldı; telefonda gözle doğrulama bekliyor |
-| G-24 | `DeveloperModeTest` (yapilandirmadakiDokunusSayisi_yedi) | – | – | `AppConfig` açıldı; değerler adım adım eklenecek |
+| G-02 | `UiModelsTest` (veriYasi_sinirda_kopmaDegil_asincaKopma) | – | – | Adım 2: durum şeridinin kopma gösterimi; ölçüm LinkMonitor'da (adım 4) |
+| G-03 | `TelemetryParserTest`, `LineAssemblerTest` | – | – | Adım 2: yazıldı, testler geçiyor |
+| G-04 | `TelemetryParserTest`, `LineAssemblerTest` | – | – | Adım 2: yazıldı, testler geçiyor; olay kaydına yazma adım 8 |
+| G-07 | `UiModelsTest` (gorevler_dortGrup_yonlendirmeDortAltGorev) | – | – | Adım 2: görev listesi ekranı; durum makinesi adım 6 |
+| G-08 | `FormatsTest`, `UiModelsTest` | – | – | Adım 2: Canlı izleme düzeni yazıldı; veri adım 3–4'te bağlanacak |
+| G-18 | `DeveloperModeTest`, `RouteTest` | – | KT-01 | Adım 1: KT-01 geçti (2026-11-11) |
+| G-19 | `FormatsTest` | – | KT-01 | Adım 1: KT-01 geçti; adım 2 ekranları önizlemelerde açık/koyu |
+| G-24 | `DeveloperModeTest`, `UiModelsTest` (gelistiriciYapilandirmaSatirlari) | – | – | `ProtocolConfig`, `EvaluationConfig` `AppConfig`'te; Geliştirici ekranı salt okunur listeler |
 | Diğerleri | – | – | – | Sonraki adımlar |
 
 ## Kabul testleri (gerçek telefonda, elle)
@@ -54,4 +59,4 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 
 | Tarih | Sürüm (commit) | Telefon / Android | KT-01 | Not |
 |---|---|---|---|---|
-| | | | | |
+| 2026-11-11 | 9a34cca | | Geçti | Kullanıcı onayı |

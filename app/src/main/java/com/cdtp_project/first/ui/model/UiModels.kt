@@ -1,0 +1,130 @@
+package com.cdtp_project.first.ui.model
+
+import com.cdtp_project.first.session.TaskType
+import com.cdtp_project.first.ui.components.StatusLevel
+import com.cdtp_project.first.vision.Direction
+import com.cdtp_project.first.vision.MotionState
+
+/*
+ * Ekranların gösterdiği durum. Ekranlar yalnız bu sınıfları okur; veriyi kimin ürettiğini
+ * bilmez. Sonraki adımlarda TelemetrySource + LinkMonitor (adım 3–4), VisionSource (5),
+ * TestSession (6), Evaluator (7) ve kayıt (8) bu durumları üretecek.
+ */
+
+/** Bağlantı durum şeridinin içeriği. */
+sealed interface LinkStatus {
+    data object Disconnected : LinkStatus
+    data object Connecting : LinkStatus
+
+    /** @property lastDataAgeMs son satırdan beri geçen süre; henüz satır gelmediyse `null`. */
+    data class Connected(val deviceName: String, val lastDataAgeMs: Long?) : LinkStatus
+
+    data class Reconnecting(val attempt: Int) : LinkStatus
+
+    /** Soket açık olsa bile eşikten uzun süredir veri gelmiyorsa kopmadır (bölüm 5.3). */
+    fun isGap(gapThresholdMs: Long): Boolean =
+        this is Connected && lastDataAgeMs != null && lastDataAgeMs > gapThresholdMs
+
+    fun level(gapThresholdMs: Long): StatusLevel = when (this) {
+        Disconnected, Connecting -> StatusLevel.NEUTRAL
+        is Reconnecting -> StatusLevel.WARNING
+        is Connected -> when {
+            lastDataAgeMs == null -> StatusLevel.WARNING
+            isGap(gapThresholdMs) -> StatusLevel.ERROR
+            else -> StatusLevel.OK
+        }
+    }
+}
+
+/** Bağlantı istatistikleri (LinkMonitor, adım 4). */
+data class LinkStats(
+    val gapCount: Int = 0,
+    val longestGapMs: Long = 0,
+    val lostLines: Int = 0,
+    val malformedLines: Int = 0,
+    val meanIntervalMs: Long? = null,
+)
+
+/** Canlı izleme ekranı. Bilinmeyen değer `null`'dır ve "—" gösterilir. */
+data class LiveUiState(
+    val task: TaskType?,
+    val link: LinkStatus = LinkStatus.Disconnected,
+    val elapsedMs: Long = 0,
+    val batteryPct: Int? = null,
+    val batteryMv: Int? = null,
+    val tiltDeg: Float? = null,
+    /** Telemetriden çıkarılan toparlanma durumu (bölüm 7). */
+    val recovering: Boolean = false,
+    /** Görüntü verisi yoksa `false`; hareket ve yön alanında "Kamera bağlı değil" yazar. */
+    val cameraConnected: Boolean = false,
+    val motion: MotionState? = null,
+    val direction: Direction? = null,
+    val stats: LinkStats = LinkStats(),
+)
+
+enum class Verdict { PASSED, FAILED }
+
+/** Ölçüt durumu. Görüntü verisi eksikse NOT_MEASURED; karar KALDI olur (bölüm 7). */
+enum class CriterionStatus { MET, NOT_MET, NOT_MEASURED }
+
+/** Ölçüt tablosunun bir satırı: ölçüt · ölçülen · eşik · durum. Metinler gösterime hazırdır. */
+data class CriterionRow(
+    val name: String,
+    val measured: String,
+    val threshold: String,
+    val status: CriterionStatus,
+)
+
+/** Sonuç ekranı. */
+data class ResultUiState(
+    val task: TaskType,
+    val verdict: Verdict,
+    val durationMs: Long,
+    val criteria: List<CriterionRow>,
+    val stats: LinkStats,
+    val batteryStartPct: Int?,
+    val batteryEndPct: Int?,
+    val maxAbsTiltDeg: Float?,
+)
+
+/** Eşleşmiş Bluetooth cihazı (adım 10). */
+data class PairedDevice(val name: String, val address: String, val lastUsed: Boolean)
+
+/** Bağlantı ekranındaki cihaz listesi. */
+sealed interface DeviceList {
+    /** Bluetooth katmanı henüz listeyi vermedi. */
+    data object NotLoaded : DeviceList
+    data class Loaded(val devices: List<PairedDevice>) : DeviceList
+}
+
+enum class SourceKind { ROBOT_BLUETOOTH, FAKE }
+
+data class ConnectionUiState(
+    val link: LinkStatus = LinkStatus.Disconnected,
+    val source: SourceKind = SourceKind.ROBOT_BLUETOOTH,
+    val devices: DeviceList = DeviceList.NotLoaded,
+    val selectedAddress: String? = null,
+)
+
+enum class Integrity { VERIFIED, BROKEN }
+
+/** Geçmiş listesinin bir satırı (adım 8: Room + HashChain). */
+data class HistoryRow(
+    val sessionId: String,
+    val dateText: String,
+    val task: TaskType,
+    val verdict: Verdict,
+    val integrity: Integrity,
+)
+
+/**
+ * Yapılandırma nesnesinin alanlarını (ad, değer) olarak verir; Geliştirici ekranı bunu salt okunur
+ * listeler. Yansıma kullanılır ki yeni bir eşik eklenince ekran ayrıca güncellenmeden göstersin.
+ */
+fun configRows(config: Any): List<Pair<String, String>> =
+    config.javaClass.declaredFields
+        .filterNot { it.isSynthetic || java.lang.reflect.Modifier.isStatic(it.modifiers) }
+        .map { field ->
+            field.isAccessible = true
+            field.name to field.get(config).toString()
+        }

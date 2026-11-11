@@ -16,15 +16,118 @@
     <string name="action_start_test">Testi Başlat</string>
     <string name="action_finish_test">Testi Bitir</string>
     <string name="action_new_test">Yeni test</string>
+    <string name="action_connect">Bağlan</string>
+    <string name="action_disconnect">Bağlantıyı kes</string>
+    <string name="action_open_bt_settings">Bluetooth ayarlarını aç</string>
+    <string name="action_share_report">Raporu paylaş</string>
+    <string name="action_add_note">Notu ekle</string>
+
+    <!-- Ortak -->
+    <string name="value_unknown">bilinmiyor</string>
+    <string name="unit_percent">%</string>
+    <string name="unit_degree">°</string>
+    <string name="unit_mv">%1$d mV</string>
 
     <!-- Ayarlar -->
     <string name="settings_version">Sürüm</string>
 
-    <!-- İskelet aşaması: ekran içerikleri sonraki adımlarda yazılacak -->
-    <string name="placeholder_connection">Veri kaynağı ve eşleşmiş cihaz listesi burada yer alacak.</string>
-    <string name="placeholder_task_select">Dört görev ve Yönlendirme alt görevleri burada listelenecek.</string>
-    <string name="placeholder_live">Sayaç, pil, eğim, hareket durumu ve yön burada gösterilecek.</string>
-    <string name="placeholder_result">Karar, ölçüt tablosu ve telemetri özeti burada gösterilecek.</string>
-    <string name="placeholder_history">Kayıtlı test oturumları burada salt okunur listelenecek.</string>
+    <!-- Bağlantı durumu (durum şeridi) -->
+    <string name="link_disconnected">Bağlı değil</string>
+    <string name="link_connecting">Bağlanıyor</string>
+    <string name="link_connected_age">Bağlı · %1$s · son veri %2$s önce</string>
+    <string name="link_connected_waiting">Bağlı · %1$s · veri bekleniyor</string>
+    <string name="link_gap">Veri gelmiyor · %1$s</string>
+    <string name="link_reconnecting">Yeniden bağlanıyor · deneme %1$d</string>
+
+    <!-- Bağlantı ekranı -->
+    <string name="connection_source">Veri kaynağı</string>
+    <string name="source_robot">Robot (Bluetooth)</string>
+    <string name="source_fake">Sahte veri</string>
+    <string name="connection_devices">Eşleşmiş cihazlar</string>
+    <string name="connection_last_used">Son kullanılan</string>
+    <string name="connection_devices_not_loaded">Eşleşmiş cihaz listesi Bluetooth bağlantısıyla birlikte eklenecek.</string>
+    <string name="connection_devices_empty">Eşleşmiş cihaz yok. Robotu önce telefonun Bluetooth ayarlarından eşleştirin.</string>
+
+    <!-- Görevler -->
+    <string name="group_static_balance">A · Statik denge</string>
+    <string name="group_guidance">B · Yönlendirme</string>
+    <string name="group_charging">C · Şarj etme</string>
+    <string name="group_integrated">D · Bütünleşik görev</string>
+
+    <string name="task_static_balance">Statik denge</string>
+    <string name="task_guide_forward">İleri git ve dur</string>
+    <string name="task_guide_backward">Geri git ve dur</string>
+    <string name="task_guide_right">Sağa dönüş</string>
+    <string name="task_guide_left">Sola dönüş</string>
+    <string name="task_charging">Şarj etme</string>
+    <string name="task_integrated">Bütünleşik görev</string>
+
+    <string name="cond_static_balance">%1$s s dengede kalmalı · |eğim| ≤ %2$s° · kutu üzerinde</string>
+    <string name="cond_guide_forward">İleri %1$s–%2$s m git, ardından %3$s s dur</string>
+    <string name="cond_guide_backward">Geri %1$s–%2$s m git, ardından %3$s s dur</string>
+    <string name="cond_guide_right">Sağa %1$s° ± %2$s° dön</string>
+    <string name="cond_guide_left">Sola %1$s° ± %2$s° dön</string>
+    <string name="cond_charging">Yerleştikten sonra en geç %1$s s içinde şarj başlamalı</string>
+    <string name="cond_integrated">%1$s s dur → yaklaşık %2$s m git ve dön → %1$s s dur → yerleş ve şarj ol</string>
+
+    <!-- Görev seçimi -->
+    <string name="task_select_none">Bir görev seçin.</string>
+
+    <!-- Canlı izleme -->
+    <string name="live_no_task">Görev seçilmedi</string>
+    <string name="live_timer">Süre</string>
+    <string name="live_battery">Pil</string>
+    <string name="live_tilt">Eğim</string>
+    <string name="live_motion">Hareket</string>
+    <string name="live_direction">Yön</string>
+    <string name="live_recovering">Toparlanma</string>
+    <string name="live_camera_disconnected">Kamera bağlı değil</string>
+    <string name="live_camera_area">Kamera önizlemesi</string>
+    <string name="live_stats">Kopma %1$d · en uzun %2$s · kayıp satır %3$d</string>
+    <string name="live_finish_title">Test bitirilsin mi?</string>
+    <string name="live_finish_body">Süre durur ve karar otomatik verilir. Karar sonradan değiştirilemez.</string>
+    <string name="live_finish_confirm">Bitir</string>
+    <string name="live_finish_cancel">Devam et</string>
+
+    <string name="motion_static">Duruyor</string>
+    <string name="motion_moving">Hareket ediyor</string>
+    <string name="motion_turning">Dönüyor</string>
+    <string name="direction_forward">İleri</string>
+    <string name="direction_backward">Geri</string>
+    <string name="direction_left">Sol</string>
+    <string name="direction_right">Sağ</string>
+
+    <!-- Sonuç -->
+    <string name="verdict_passed">GEÇTİ</string>
+    <string name="verdict_failed">KALDI</string>
+    <string name="result_duration">Süre %1$s</string>
+    <string name="result_criteria">Ölçütler</string>
+    <string name="result_col_criterion">Ölçüt</string>
+    <string name="result_col_measured">Ölçülen</string>
+    <string name="result_col_threshold">Eşik</string>
+    <string name="result_col_status">Durum</string>
+    <string name="criterion_met">Sağlandı</string>
+    <string name="criterion_not_met">Sağlanmadı</string>
+    <string name="criterion_not_measured">Ölçülemedi</string>
+    <string name="result_telemetry">Telemetri özeti</string>
+    <string name="result_gaps">Kopma sayısı</string>
+    <string name="result_longest_gap">En uzun kopma</string>
+    <string name="result_lost_lines">Kayıp satır</string>
+    <string name="result_malformed_lines">Bozuk satır</string>
+    <string name="result_mean_interval">Ortalama satır aralığı</string>
+    <string name="result_battery">Pil (başlangıç → bitiş)</string>
+    <string name="result_max_tilt">En büyük |eğim|</string>
+    <string name="result_note_label">Not (kararı değiştirmez)</string>
+    <string name="result_none">Değerlendirilmiş test yok. Bir görev seçip testi başlatın.</string>
+
+    <!-- Geçmiş -->
+    <string name="history_empty">Kayıtlı test yok. Tamamlanan her test burada salt okunur listelenir.</string>
+    <string name="integrity_verified">Bütünlük doğrulandı</string>
+    <string name="integrity_broken">Kayıt bütünlüğü bozuk</string>
+
+    <!-- Geliştirici -->
+    <string name="dev_protocol">Telemetri protokolü</string>
+    <string name="dev_evaluation">Değerlendirme eşikleri</string>
     <string name="placeholder_developer">Sahte veri senaryoları, ham satır günlüğü ve bağlantı istatistikleri burada yer alacak.</string>
+    <string name="dev_readonly_note">Değerler AppConfig\'ten okunur; burada değiştirilemez.</string>
 </resources>
