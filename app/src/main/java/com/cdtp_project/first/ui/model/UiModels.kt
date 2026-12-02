@@ -1,5 +1,6 @@
 package com.cdtp_project.first.ui.model
 
+import com.cdtp_project.first.evaluation.EvaluationConfig
 import com.cdtp_project.first.session.TaskType
 import com.cdtp_project.first.telemetry.TelemetrySample
 import com.cdtp_project.first.ui.components.StatusLevel
@@ -70,6 +71,22 @@ data class TelemetryReadout(
             lastDataAgeMs = sample?.let { (nowElapsedMs - it.receivedAtElapsedMs).coerceAtLeast(0) },
             stats = stats,
         )
+    }
+}
+
+/**
+ * Eğimin gösterim bandı. Eşikler EvaluationConfig'ten: |eğim| ≥ toparlanma tetik eşiği (8°)
+ * uyarı, devrilme eşiğini (30°) aşarsa hata. Toparlanmanın kendisi (10 s içinde dönüş) adım 4'te.
+ */
+enum class TiltBand { NORMAL, ABOVE_RECOVERY, TIPPED }
+
+fun tiltBand(tiltDeg: Float?, c: EvaluationConfig): TiltBand {
+    if (tiltDeg == null) return TiltBand.NORMAL
+    val a = kotlin.math.abs(tiltDeg)
+    return when {
+        a > c.tipOverDeg -> TiltBand.TIPPED
+        a >= c.recoveryTriggerDeg -> TiltBand.ABOVE_RECOVERY
+        else -> TiltBand.NORMAL
     }
 }
 

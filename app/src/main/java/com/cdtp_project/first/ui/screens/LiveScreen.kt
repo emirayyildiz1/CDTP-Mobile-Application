@@ -35,21 +35,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.cdtp_project.first.AppConfig
 import com.cdtp_project.first.R
 import com.cdtp_project.first.ui.components.PrimaryAction
-import com.cdtp_project.first.ui.components.ReadingTile
+import com.cdtp_project.first.ui.components.InstrumentTile
+import com.cdtp_project.first.ui.components.TileStatus
 import com.cdtp_project.first.ui.components.StatusLabel
 import com.cdtp_project.first.ui.components.StatusLevel
 import com.cdtp_project.first.ui.components.StatusStrip
-import com.cdtp_project.first.ui.components.WordReadingTile
 import com.cdtp_project.first.ui.format.Formats
 import com.cdtp_project.first.ui.model.LiveUiState
+import com.cdtp_project.first.ui.model.TiltBand
+import com.cdtp_project.first.ui.model.tiltBand
 import com.cdtp_project.first.ui.model.label
 import com.cdtp_project.first.ui.model.text
 import com.cdtp_project.first.ui.model.title
 import com.cdtp_project.first.ui.preview.SampleStates
 import com.cdtp_project.first.ui.theme.CdtpTheme
+import com.cdtp_project.first.ui.theme.LocalPanelColors
 import com.cdtp_project.first.ui.theme.ReadingTextStyles
 
 /**
@@ -129,7 +133,6 @@ fun LiveScreen(
 @Composable
 private fun Measurements(state: LiveUiState, compact: Boolean) {
     val gap = AppConfig.protocol.linkGapThresholdMs
-    val valueStyle = if (compact) ReadingTextStyles.ValueCompact else ReadingTextStyles.Value
     val timerStyle = if (compact) ReadingTextStyles.TimerCompact else ReadingTextStyles.Timer
 
     // Üst şerit: görev adı + bağlantı durumu ve son veri yaşı.
@@ -145,46 +148,48 @@ private fun Measurements(state: LiveUiState, compact: Boolean) {
     Text(
         text = timer,
         style = timerStyle,
+        color = LocalPanelColors.current.accent,
         modifier = Modifier.semantics { contentDescription = "$timerLabel $timer" },
     )
 
     // Büyük okumalar: Pil, Eğim, Hareket, Yön.
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
-        ReadingTile(
+    val cfg = AppConfig.evaluation
+    val tiltStatus = when {
+        state.recovering -> TileStatus(StatusLevel.WARNING, stringResource(R.string.live_recovering))
+        tiltBand(state.tiltDeg, cfg) == TiltBand.TIPPED -> TileStatus(StatusLevel.ERROR, stringResource(R.string.tilt_tipped))
+        else -> null
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        InstrumentTile(
             label = stringResource(R.string.live_battery),
             value = state.batteryPct?.toString(),
             unit = stringResource(R.string.unit_percent),
-            valueStyle = valueStyle,
+            large = true,
             modifier = Modifier.weight(1f),
-            supporting = state.batteryMv?.let { mv ->
-                { SmallMuted(stringResource(R.string.unit_mv, mv)) }
-            },
         )
-        ReadingTile(
+        InstrumentTile(
             label = stringResource(R.string.live_tilt),
             value = state.tiltDeg?.let(Formats::tilt),
             unit = stringResource(R.string.unit_degree),
-            valueStyle = valueStyle,
+            large = true,
+            status = tiltStatus,
             modifier = Modifier.weight(1f),
-            supporting = if (state.recovering) {
-                { StatusLabel(StatusLevel.WARNING, stringResource(R.string.live_recovering), style = MaterialTheme.typography.titleMedium) }
-            } else {
-                null
-            },
         )
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         val noCamera = stringResource(R.string.live_camera_disconnected)
-        WordReadingTile(
+        InstrumentTile(
             label = stringResource(R.string.live_motion),
             value = if (state.cameraConnected) state.motion?.label() else noCamera,
-            muted = !state.cameraConnected,
+            unit = null,
+            valueMinSize = 14.sp,
             modifier = Modifier.weight(1f),
         )
-        WordReadingTile(
+        InstrumentTile(
             label = stringResource(R.string.live_direction),
             value = if (state.cameraConnected) state.direction?.label() else noCamera,
-            muted = !state.cameraConnected,
+            unit = null,
+            valueMinSize = 14.sp,
             modifier = Modifier.weight(1f),
         )
     }

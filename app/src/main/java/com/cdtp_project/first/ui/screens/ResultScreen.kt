@@ -1,6 +1,8 @@
 package com.cdtp_project.first.ui.screens
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +39,7 @@ import com.cdtp_project.first.ui.components.ScreenScaffold
 import com.cdtp_project.first.ui.components.SectionLabel
 import com.cdtp_project.first.ui.components.StatusLabel
 import com.cdtp_project.first.ui.components.color
+import com.cdtp_project.first.ui.components.containerColor
 import com.cdtp_project.first.ui.format.Formats
 import com.cdtp_project.first.ui.model.CriterionRow
 import com.cdtp_project.first.ui.model.ResultUiState
@@ -69,7 +72,14 @@ fun ResultScreen(
         }
 
         // Karar.
-        Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(state.verdict.level.containerColor(), MaterialTheme.shapes.medium)
+                .border(2.dp, state.verdict.level.color(), MaterialTheme.shapes.medium)
+                .padding(16.dp)
+                .semantics(mergeDescendants = true) { heading() },
+        ) {
             Text(state.task.title(), style = MaterialTheme.typography.titleLarge)
             StatusLabel(
                 level = state.verdict.level,

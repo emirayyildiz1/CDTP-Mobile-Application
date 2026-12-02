@@ -53,6 +53,8 @@
     <string name="q_gaps">Kopma</string>
     <string name="q_lost">Kayıp satır</string>
     <string name="q_malformed">Bozuk satır</string>
+    <string name="tilt_above_recovery">|eğim| ≥ %1$s°</string>
+    <string name="tilt_tipped">Devrilme sınırı aşıldı</string>
     <string name="unit_s">s</string>
     <string name="unit_s_ago">s önce</string>
     <string name="unit_mv_short">mV</string>

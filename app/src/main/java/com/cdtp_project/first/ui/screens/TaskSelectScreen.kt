@@ -1,6 +1,7 @@
 package com.cdtp_project.first.ui.screens
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,6 +33,7 @@ import com.cdtp_project.first.ui.components.StatusLevel
 import com.cdtp_project.first.ui.model.condition
 import com.cdtp_project.first.ui.model.title
 import com.cdtp_project.first.ui.theme.CdtpTheme
+import com.cdtp_project.first.ui.theme.LocalPanelColors
 
 /**
  * Görev seçimi (bölüm 9): dört görev ve Yönlendirme için dört alt görev; her seçenekte bir
@@ -95,8 +98,13 @@ private fun TaskRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
+            .padding(start = if (indent) 16.dp else 0.dp)
+            .background(
+                if (isSelected) LocalPanelColors.current.accentSoft else Color.Transparent,
+                MaterialTheme.shapes.small,
+            )
             .selectable(selected = isSelected, onClick = onClick, role = Role.RadioButton)
-            .padding(start = if (indent) 16.dp else 0.dp, top = 4.dp, bottom = 4.dp),
+            .padding(end = 8.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -105,6 +113,7 @@ private fun TaskRow(
             Text(
                 text = prefix ?: task.title(),
                 style = MaterialTheme.typography.titleMedium,
+                color = if (isSelected) LocalPanelColors.current.accent else MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = task.condition(),

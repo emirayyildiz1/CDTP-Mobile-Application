@@ -42,4 +42,14 @@ class TelemetryReadoutTest {
         val s = TelemetrySample(1, 1_000, 50, 0f, null, receivedAtElapsedMs = 10_000)
         assertEquals(0L, TelemetryReadout.from(s, nowElapsedMs = 9_990, stats = null).lastDataAgeMs)
     }
+
+    @Test
+    fun egimSeviyesi_esiklerYapilandirmadan() {
+        val c = com.cdtp_project.first.evaluation.EvaluationConfig()
+        assertEquals(TiltBand.NORMAL, tiltBand(null, c))
+        assertEquals(TiltBand.NORMAL, tiltBand(7.9f, c))
+        assertEquals(TiltBand.ABOVE_RECOVERY, tiltBand(-8f, c))
+        assertEquals(TiltBand.ABOVE_RECOVERY, tiltBand(30f, c))
+        assertEquals(TiltBand.TIPPED, tiltBand(-30.1f, c))
+    }
 }

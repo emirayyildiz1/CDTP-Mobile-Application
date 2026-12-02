@@ -109,20 +109,63 @@ internal val DarkScheme = darkColorScheme(
 /**
  * Anlamsal durum renkleri. Yalnız durum için kullanılır (yeşil = bağlı/geçti,
  * amber = uyarı/yeniden bağlanıyor, kırmızı = kopma/kaldı) ve her zaman yazı ile birlikte verilir.
+ * `*Container` renkleri durum şeridi ve karar bandının zeminidir; üzerindeki yazı ana renktir
+ * (WCAG AA).
  */
 @Immutable
-data class StatusColors(val ok: Color, val warning: Color, val error: Color)
+data class StatusColors(
+    val ok: Color,
+    val warning: Color,
+    val error: Color,
+    val okContainer: Color,
+    val warningContainer: Color,
+    val errorContainer: Color,
+)
 
 internal val LightStatusColors = StatusColors(
     ok = Color(0xFF1B6E37),
-    warning = Color(0xFF8A5700),
+    warning = Color(0xFF7D4F00),
     error = Color(0xFFB3261E),
+    okContainer = Color(0xFFDCEFE1),
+    warningContainer = Color(0xFFFBEBC9),
+    errorContainer = Color(0xFFF9DEDC),
 )
 
 internal val DarkStatusColors = StatusColors(
-    ok = Color(0xFF74CF8E),
+    ok = Color(0xFF7DD69A),
     warning = Color(0xFFF0B648),
-    error = Color(0xFFF2867E),
+    error = Color(0xFFF2958E),
+    okContainer = Color(0xFF16301F),
+    warningContainer = Color(0xFF362811),
+    errorContainer = Color(0xFF3B1917),
 )
 
 val LocalStatusColors = staticCompositionLocalOf { LightStatusColors }
+
+/**
+ * Ölçüm kutularının renkleri. Kutu zemini sayfadan bir ton ayrışır; büyük okumaların etiketi ve
+ * göstergeleri vurgu renginde (petrol mavisi) yazılır.
+ */
+@Immutable
+data class PanelColors(
+    val tile: Color,
+    val tileBorder: Color,
+    val accent: Color,
+    val accentSoft: Color,
+)
+
+internal val LightPanelColors = PanelColors(
+    tile = Color(0xFFFFFFFF),
+    tileBorder = Color(0xFFDCD9D2),
+    accent = Color(0xFF0F4C5C),
+    accentSoft = Color(0xFFE3EEF0),
+)
+
+internal val DarkPanelColors = PanelColors(
+    tile = Color(0xFF1A222C),
+    tileBorder = Color(0xFF2C3744),
+    accent = Color(0xFF7CC0D0),
+    accentSoft = Color(0xFF1C3540),
+)
+
+val LocalPanelColors = staticCompositionLocalOf { LightPanelColors }

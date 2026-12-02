@@ -1,5 +1,6 @@
 package com.cdtp_project.first.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -76,9 +77,21 @@ fun StatusLabel(
     }
 }
 
+/** Durum zemini: şerit ve karar bandı için. Nötr durumda sakin bir yüzey tonu. */
+@Composable
+fun StatusLevel.containerColor(): Color {
+    val s = LocalStatusColors.current
+    return when (this) {
+        StatusLevel.OK -> s.okContainer
+        StatusLevel.WARNING -> s.warningContainer
+        StatusLevel.ERROR -> s.errorContainer
+        StatusLevel.UNKNOWN, StatusLevel.NEUTRAL -> MaterialTheme.colorScheme.surfaceContainerHigh
+    }
+}
+
 /**
- * Ekranın üstündeki durum şeridi. Normalde sakin bir çerçevedir; uyarı ve kopmada yalnız şeridin
- * çerçevesi ve yazısı renk alır, ekranın geri kalanı bağırmaz (bölüm 9).
+ * Ekranın üstündeki durum şeridi: durumun renginde dolu bir bant, solda ikon, yazı durum renginde.
+ * Kopma anında yalnız şerit kırmızıya döner; ekranın geri kalanı bağırmaz (bölüm 9).
  */
 @Composable
 fun StatusStrip(
@@ -86,23 +99,22 @@ fun StatusStrip(
     text: String,
     modifier: Modifier = Modifier,
 ) {
-    val border = when (level) {
-        StatusLevel.WARNING, StatusLevel.ERROR -> level.color()
-        else -> MaterialTheme.colorScheme.outlineVariant
-    }
+    val emphasised = level == StatusLevel.OK || level == StatusLevel.WARNING || level == StatusLevel.ERROR
     StatusLabel(
         level = level,
         text = text,
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-        textColor = when (level) {
-            StatusLevel.WARNING, StatusLevel.ERROR -> level.color()
-            else -> MaterialTheme.colorScheme.onSurface
-        },
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        textColor = if (emphasised) level.color() else MaterialTheme.colorScheme.onSurface,
+        iconSize = 22.dp,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .border(width = if (level == StatusLevel.ERROR) 2.dp else 1.dp, color = border, shape = MaterialTheme.shapes.small)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .heightIn(min = 52.dp)
+            .background(level.containerColor(), MaterialTheme.shapes.small)
+            .then(
+                if (level == StatusLevel.ERROR) Modifier.border(2.dp, level.color(), MaterialTheme.shapes.small)
+                else Modifier,
+            )
+            .padding(horizontal = 16.dp, vertical = 10.dp)
             .clearAndSetSemantics {
                 contentDescription = text
                 liveRegion = LiveRegionMode.Polite

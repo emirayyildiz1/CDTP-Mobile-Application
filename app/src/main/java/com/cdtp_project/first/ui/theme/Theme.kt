@@ -16,6 +16,7 @@ fun CdtpTheme(
 ) {
     CompositionLocalProvider(
         LocalStatusColors provides if (darkTheme) DarkStatusColors else LightStatusColors,
+        LocalPanelColors provides if (darkTheme) DarkPanelColors else LightPanelColors,
     ) {
         MaterialTheme(
             colorScheme = if (darkTheme) DarkScheme else LightScheme,

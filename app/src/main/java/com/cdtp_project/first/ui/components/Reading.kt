@@ -13,9 +13,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.cdtp_project.first.R
+import com.cdtp_project.first.ui.theme.LocalPanelColors
 import com.cdtp_project.first.ui.theme.ReadingTextStyles
 
 /** Değer bilinmiyorsa gösterilen işaret. */
@@ -113,8 +115,8 @@ fun KeyValueRow(label: String, value: String, modifier: Modifier = Modifier) {
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        color = LocalPanelColors.current.accent,
         modifier = modifier.padding(top = 8.dp),
     )
 }
