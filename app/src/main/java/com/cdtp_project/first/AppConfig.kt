@@ -2,6 +2,7 @@ package com.cdtp_project.first
 
 import com.cdtp_project.first.evaluation.EvaluationConfig
 import com.cdtp_project.first.telemetry.ProtocolConfig
+import com.cdtp_project.first.vision.VisionConfig
 
 /**
  * Uygulamadaki tüm ayarlanabilir değerlerin tek yeri (prompt.txt bölüm 0).
@@ -16,4 +17,7 @@ object AppConfig {
 
     /** Görev eşikleri (bölüm 7). Ekip onayı olmadan değiştirilmez. */
     val evaluation = EvaluationConfig()
+
+    /** Görüntü işleme (marker'lar, eşikler). Robot ve istasyon gelince ölçülerle güncellenir. */
+    val vision = VisionConfig()
 }

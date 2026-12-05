@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paylaşılabilen dosyalar: yalnız test kayıtları klasörü (PDF raporlar). -->
+<paths>
+    <files-path name="records" path="records/" />
+</paths>

@@ -46,6 +46,8 @@ fun TaskSelectScreen(
     onSelect: (TaskType) -> Unit,
     onBack: () -> Unit,
     onStartTest: () -> Unit,
+    /** Görüntü işleme: kamera önizlemesi ve kurulum durumu ("Testi Başlat"ın üstünde). */
+    cameraContent: (@Composable () -> Unit)? = null,
 ) {
     ScreenScaffold(
         title = stringResource(R.string.screen_task_select),
@@ -71,6 +73,7 @@ fun TaskSelectScreen(
             selected == null -> stringResource(R.string.task_select_none)
             else -> null
         }
+        cameraContent?.invoke()
         PrimaryAction(
             text = stringResource(R.string.action_start_test),
             onClick = onStartTest,

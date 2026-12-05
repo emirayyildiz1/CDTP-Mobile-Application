@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Görüntü işleme modülünün metinleri (ayrı dosyada; mobil uygulama metinleriyle karışmasın). -->
+<resources>
+    <string name="screen_vision_test">Kamera testi</string>
+    <string name="screen_calibration">Kamera ayarlaması</string>
+
+    <string name="vision_camera_permission">Kamera izni gerekli. İzin vermek için dokunun.</string>
+    <string name="vision_tap_to_focus">Odak kilidi: istasyon marker\'ına dokunun</string>
+    <string name="vision_focus_locked">Odak kilitli</string>
+
+    <string name="vision_use_side">Yan</string>
+    <string name="vision_use_top">Üst</string>
+    <string name="vision_use_both">İkisi</string>
+    <string name="vision_markers_label">Robot konumu hangi marker\'dan</string>
+
+    <string name="vision_start">Testi başlat</string>
+    <string name="vision_stop">Testi bitir</string>
+    <string name="vision_record_video">Video kaydet</string>
+    <string name="vision_set_dock">Robotun şu anki yeri yerleşme noktası olsun</string>
+
+    <string name="vision_section_now">Şu an</string>
+    <string name="vision_section_setup">Kurulum</string>
+    <string name="vision_section_summary">Son test özeti</string>
+    <string name="vision_section_dev">Geliştirici araçları</string>
+    <string name="vision_process_videos">test_videos klasöründeki videoları işle</string>
+
+    <string name="vision_position">Konum</string>
+    <string name="vision_heading">Yön açısı</string>
+    <string name="vision_motion">Hareket</string>
+    <string name="vision_direction">Yön</string>
+    <string name="vision_distance">Kat edilen mesafe</string>
+    <string name="vision_progress">İleri / geri</string>
+    <string name="vision_turn">Dönüş</string>
+    <string name="vision_box">İlaç kutusu</string>
+    <string name="vision_dock">Yerleşme</string>
+
+    <string name="calib_intro">ChArUco tahtasını düz bir yere koyun. Önce test uzaklığında (1–1,5 m) bir noktaya dokunup odağı kilitleyin. Sonra telefonu tahtanın üstünde farklı yerlere, açılara ve uzaklıklara gezdirin; tahta görüntünün köşelerine de gelsin. Görüntüler kendiliğinden toplanır.</string>
+    <string name="calib_board_visible">Tahta görünüyor</string>
+    <string name="calib_board_not_visible">Tahta görünmüyor</string>
+    <string name="calib_compute">Hesapla ve kaydet</string>
+    <string name="calib_reset">Baştan başla</string>
+    <string name="calib_forget">Telefondaki ayarlamayı sil</string>
+    <string name="calib_current">Kullanılan ayarlama</string>
+    <string name="action_view_report">Raporu görüntüle</string>
+    <string name="vision_fullscreen">Kamerayı tam ekran aç</string>
+    <string name="vision_exit_fullscreen">Tam ekrandan çık</string>
+</resources>

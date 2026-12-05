@@ -2,8 +2,8 @@ package com.cdtp_project.first.evaluation
 
 /**
  * Görev eşikleri (prompt.txt bölüm 7). Değerler başlangıç değerleridir; yalnız ekip onayıyla
- * değişir. Kurallar (Evaluator) adım 7'de yazılacak; şimdilik görev açıklamaları ve
- * Geliştirici ekranı bu değerleri okur, böylece ekranda yazan eşik ile kuralın eşiği aynı kalır.
+ * değişir. Kurallar Evaluator'da; görev açıklamaları, Geliştirici ekranı ve Evaluator aynı değerleri
+ * okur, böylece ekranda yazan eşik ile kuralın eşiği aynı kalır.
  */
 data class EvaluationConfig(
     // A) Statik denge
@@ -30,6 +30,18 @@ data class EvaluationConfig(
 
     // D) Bütünleşik görev
     val integratedStaticMs: Long = 5_000,
+    /** "Yaklaşık 1 m ilerler": hareket sırasında başlangıca en büyük uzaklık en az bu kadar (varsayım). */
+    val integratedMoveMinM: Float = 0.8f,
+    /** "Yön değiştirir": başlangıç yönüne göre en büyük yön değişimi en az bu kadar (varsayım). */
+    val integratedTurnMinDeg: Float = 60f,
+
+    // Görüntü verisi yeterliliği (görüntü işleme): test süresinin bu oranından fazlasında robot
+    // görünmüyorsa (görüş kaybı) kameraya bağlı ölçüt "ÖLÇÜLEMEDİ" olur.
+    val maxVisionLostFraction: Float = 0.10f,
+    /** Otomatik bitiş için "hareket etti" sayılan en küçük net mesafe (B1/B2). */
+    val autoEndMinMoveM: Float = 0.3f,
+    /** Otomatik bitiş için "döndü" sayılan en küçük yön değişimi (B3/B4). */
+    val autoEndMinTurnDeg: Float = 45f,
 
     // Toparlanma (telemetriden)
     val recoveryTriggerDeg: Float = 8f,

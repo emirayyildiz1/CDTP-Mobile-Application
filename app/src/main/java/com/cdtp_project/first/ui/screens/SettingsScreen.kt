@@ -26,6 +26,8 @@ fun SettingsScreen(
     onVersionTapped: () -> Unit,
     onOpenDeveloper: () -> Unit,
     onBack: () -> Unit,
+    onOpenVisionTest: (() -> Unit)? = null,
+    onOpenCalibration: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val versionName = remember {
@@ -36,6 +38,15 @@ fun SettingsScreen(
         title = stringResource(R.string.screen_settings),
         onBack = onBack,
     ) {
+        // Görüntü işleme modülü
+        onOpenVisionTest?.let {
+            SettingsRow(label = stringResource(R.string.screen_vision_test), value = null, onClick = it)
+            HorizontalDivider()
+        }
+        onOpenCalibration?.let {
+            SettingsRow(label = stringResource(R.string.screen_calibration), value = null, onClick = it)
+            HorizontalDivider()
+        }
         SettingsRow(
             label = stringResource(R.string.settings_version),
             value = versionName,

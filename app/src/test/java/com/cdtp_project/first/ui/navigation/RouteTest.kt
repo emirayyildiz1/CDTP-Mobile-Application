@@ -20,6 +20,9 @@ class RouteTest {
                 Route.History,
                 Route.Settings,
                 Route.Developer,
+                // Görüntü işleme modülü (Ayarlar üzerinden girilir)
+                Route.VisionTest,
+                Route.Calibration,
             ),
             Route.entries.toSet(),
         )

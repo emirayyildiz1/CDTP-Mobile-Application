@@ -65,6 +65,8 @@ import com.cdtp_project.first.ui.theme.ReadingTextStyles
 fun LiveScreen(
     state: LiveUiState,
     onFinishTest: () -> Unit,
+    /** Görüntü işleme modülünün kamera önizlemesi; yoksa yer tutucu gösterilir. */
+    cameraContent: (@Composable (Modifier) -> Unit)? = null,
 ) {
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
 
@@ -84,7 +86,7 @@ fun LiveScreen(
                             .fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        CameraArea(state, Modifier.weight(1f).fillMaxWidth())
+                        CameraArea(state, Modifier.weight(1f).fillMaxWidth(), cameraContent)
                         PrimaryAction(stringResource(R.string.action_finish_test), onClick = { confirmFinish = true })
                     }
                     Column(
@@ -104,7 +106,7 @@ fun LiveScreen(
                 ) {
                     Measurements(state, compact = false)
                     PrimaryAction(stringResource(R.string.action_finish_test), onClick = { confirmFinish = true })
-                    CameraArea(state, Modifier.fillMaxWidth().aspectRatio(4f / 3f))
+                    CameraArea(state, Modifier.fillMaxWidth().aspectRatio(4f / 3f), cameraContent)
                 }
             }
         }
@@ -205,9 +207,13 @@ private fun Measurements(state: LiveUiState, compact: Boolean) {
     )
 }
 
-/** Kamera önizlemesi için ayrılan alan. Görüntü işleme modülü geldiğinde burası doldurulacak. */
+/** Kamera önizlemesi için ayrılan alan. Görüntü işleme modülü bağlıysa önizleme burada gösterilir. */
 @Composable
-private fun CameraArea(state: LiveUiState, modifier: Modifier) {
+private fun CameraArea(state: LiveUiState, modifier: Modifier, cameraContent: (@Composable (Modifier) -> Unit)? = null) {
+    if (cameraContent != null) {
+        cameraContent(modifier)
+        return
+    }
     Box(
         modifier = modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small),
         contentAlignment = Alignment.Center,

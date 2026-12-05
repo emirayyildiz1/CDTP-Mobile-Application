@@ -8,7 +8,9 @@ enum class Route(val path: String) {
     Result("sonuc"),
     History("gecmis"),
     Settings("ayarlar"),
-    Developer("gelistirici");
+    Developer("gelistirici"),
+    VisionTest("kamera-testi"),
+    Calibration("kamera-ayarlamasi");
 
     companion object {
         val Start = Connection

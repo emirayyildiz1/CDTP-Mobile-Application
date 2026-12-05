@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.size
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +68,8 @@ fun ResultScreen(
     onNewTest: () -> Unit,
     onShareReport: (() -> Unit)? = null,
     onAddNote: ((String) -> Unit)? = null,
+    /** PDF raporu telefonun PDF uygulamasında açar. */
+    onViewReport: (() -> Unit)? = null,
 ) {
     ScreenScaffold(title = stringResource(R.string.screen_result)) {
         if (state == null) {
@@ -94,6 +101,10 @@ fun ResultScreen(
             )
         }
 
+        // Rapor: kararın hemen altında, belirgin.
+        if (onViewReport != null) ReportButton(R.drawable.ic_report, stringResource(R.string.action_view_report), onViewReport)
+        ReportButton(R.drawable.ic_share, stringResource(R.string.action_share_report), onShareReport)
+
         // Ölçüt tablosu: ölçüt · ölçülen · eşik · durum.
         SectionLabel(stringResource(R.string.result_criteria))
         Column {
@@ -115,7 +126,7 @@ fun ResultScreen(
             KeyValueRow(stringResource(R.string.result_malformed_lines), s.malformedLines.toString())
             KeyValueRow(
                 stringResource(R.string.result_mean_interval),
-                s.meanIntervalMs?.let(Formats::seconds) ?: NO_VALUE,
+                s.meanIntervalMs?.let { Formats.intervalValue(it) + " s" } ?: NO_VALUE,
             )
             KeyValueRow(
                 stringResource(R.string.result_battery),
@@ -143,14 +154,20 @@ fun ResultScreen(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) { Text(stringResource(R.string.action_add_note)) }
 
-        OutlinedButton(
-            onClick = { onShareReport?.invoke() },
-            enabled = onShareReport != null,
-            shape = MaterialTheme.shapes.small,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text(stringResource(R.string.action_share_report)) }
-
         PrimaryAction(stringResource(R.string.action_new_test), onClick = onNewTest)
+    }
+}
+
+@Composable
+private fun ReportButton(@DrawableRes icon: Int, text: String, onClick: (() -> Unit)?) {
+    FilledTonalButton(
+        onClick = { onClick?.invoke() },
+        enabled = onClick != null,
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+    ) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
+        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 12.dp))
     }
 }
 
