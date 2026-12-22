@@ -3,10 +3,20 @@ package com.cdtp_project.first.telemetry
 /**
  * Telemetri protokolünün değerleri (prompt.txt bölüm 4, taslak).
  * Satır biçimi: `seq,t_ms,battery_pct,tilt_deg[,battery_mv]`.
+ * UUID'ler ve satır biçimi robotun ESP32 yazılımıyla aynı olmalıdır.
  */
 data class ProtocolConfig(
-    /** Klasik Bluetooth SPP (RFCOMM) servis UUID'si. */
-    val sppUuid: String = "00001101-0000-1000-8000-00805F9B34FB",
+    /** BLE telemetri servisi (Nordic UART Service). Bunu yayınlayan cihaz listede öne alınır. */
+    val bleServiceUuid: String = "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+    /** Robotun satırları notify ile gönderdiği karakteristik. */
+    val bleTelemetryUuid: String = "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
+    /** İstenen MTU. Robot kabul etmese de satırlar parçalardan birleştirilir. */
+    val bleMtu: Int = 247,
+    val scanDurationMs: Long = 10_000,
+    /** Bağlanma ve abonelik bu sürede bitmezse deneme başarısız sayılır. */
+    val connectTimeoutMs: Long = 15_000,
+    /** Yeniden bağlanma beklemeleri; son değer sonraki denemelerde sabit kalır (bölüm 6). */
+    val reconnectDelaysMs: List<Long> = listOf(500, 1_000, 2_000),
     /** Bu uzunluğu aşan satır bozuktur; tampon temizlenir. */
     val maxLineLength: Int = 128,
     val fieldSeparator: Char = ',',

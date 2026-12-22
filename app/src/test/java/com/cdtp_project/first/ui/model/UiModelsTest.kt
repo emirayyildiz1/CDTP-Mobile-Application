@@ -52,6 +52,6 @@ class UiModelsTest {
         assertEquals("5000", rows["chargeStartMaxDelayMs"])
         val proto = configRows(ProtocolConfig()).toMap()
         assertEquals("128", proto["maxLineLength"])
-        assertEquals("00001101-0000-1000-8000-00805F9B34FB", proto["sppUuid"])
+        assertEquals("6e400001-b5a3-f393-e0a9-e50e24dcca9e", proto["bleServiceUuid"])
     }
 }

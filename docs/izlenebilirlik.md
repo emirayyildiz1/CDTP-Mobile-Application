@@ -27,7 +27,7 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 | G-17 | T | Görüntü verisi eksikse ölçüt "ÖLÇÜLEMEDİ", karar KALDI olur. (7) |
 | G-18 | T | Ekranlar: Bağlantı, Görev seçimi, Canlı izleme, Sonuç, Geçmiş, Geliştirici. Geliştirici gizlidir; Ayarlar'da sürüm satırına 7 kez dokununca açılır. (9) |
 | G-19 | T | Tasarım dili: açık ve koyu tema, dinamik renk kapalı, tek vurgu rengi, durum renkleri her zaman yazıyla birlikte. (9) |
-| G-20 | T | Bluetooth: izin akışı, eşleşmiş cihaz listesi, son cihazın hatırlanması, test sürerken foreground service ve açık ekran. (6) |
+| G-20 | T | BLE: izin akışı, robot arama ve listeleme, son cihazın hatırlanması, test sürerken foreground service ve açık ekran. (6) |
 | G-21 | T | `VisionSource` arayüzü ve `FakeVisionSource`. (5.4) |
 | G-22 | T | Toparlanma durumu telemetriden (eğim) çıkarılır. (7) |
 | G-23 | T | `tools/fake_robot.py` ve Windows kurulum yönergesi. (10) |
@@ -37,15 +37,17 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 
 | Kimlik | Birim testi | Entegrasyon testi | Kabul testi | Durum |
 |---|---|---|---|---|
-| G-01 | `TelemetryReadoutTest` | `FakeTelemetrySourceTest` (normal_birHz_…) | – | Adım 3: sahte kaynak 1 Hz; ana ekranda telemetri paneli (akış yokken "--") |
+| G-01 | `TelemetryReadoutTest` | `FakeTelemetrySourceTest` (normal_birHz_…), `BleTelemetrySourceTest`, `ConnectionControllerTest` | – | Adım 3: sahte kaynak ve telemetri paneli; adım 10: BLE kaynağı yazıldı, gerçek cihazda denenmedi |
 | G-02 | `UiModelsTest` (veriYasi_sinirda_kopmaDegil_asincaKopma) | `FakeTelemetrySourceTest` (gap3s_…) | – | Adım 3: kopma senaryosu üretiliyor; ölçüm LinkMonitor'da (adım 4) |
 | G-03 | `TelemetryParserTest`, `LineAssemblerTest` | – | – | Adım 2: yazıldı, testler geçiyor |
 | G-04 | `TelemetryParserTest`, `LineAssemblerTest` | `FakeTelemetrySourceTest` (malformed_…) | – | Adım 2: yazıldı, testler geçiyor; olay kaydına yazma adım 8 |
 | G-05 | – | `FakeTelemetrySourceTest` (skipSeq_…, robotRestart_…) | – | Adım 3: senaryolar üretiliyor; sayım LinkMonitor'da (adım 4) |
+| G-06 | `BleTelemetrySourceTest` (baglanamazsa_…, kopunca_…) | – | – | Adım 10: yeniden bağlanma yazıldı; denemelerin kaydı adım 8 |
 | G-07 | `UiModelsTest` (gorevler_dortGrup_yonlendirmeDortAltGorev) | – | – | Adım 2: görev listesi ekranı; durum makinesi adım 6 |
 | G-08 | `FormatsTest`, `UiModelsTest` | – | – | Adım 2: Canlı izleme düzeni yazıldı; veri adım 3–4'te bağlanacak |
 | G-18 | `DeveloperModeTest`, `RouteTest` | – | KT-01 | Adım 1: KT-01 geçti (2026-11-11) |
 | G-19 | `FormatsTest` | – | KT-01 | Adım 1: KT-01 geçti; adım 2 ekranları önizlemelerde açık/koyu |
+| G-20 | `ConnectionControllerTest` | – | – | Adım 10: izin, arama, son cihaz yazıldı; foreground service ve açık ekran bekliyor |
 | G-24 | `DeveloperModeTest`, `UiModelsTest` (gelistiriciYapilandirmaSatirlari) | – | – | `ProtocolConfig`, `EvaluationConfig` `AppConfig`'te; Geliştirici ekranı salt okunur listeler |
 | Diğerleri | – | – | – | Sonraki adımlar |
 

@@ -195,14 +195,16 @@ private fun Measurements(state: LiveUiState, compact: Boolean) {
     }
 
     // Küçük satır: kopma sayısı, en uzun kopma, kayıp satır.
-    SmallMuted(
-        stringResource(
-            R.string.live_stats,
-            state.stats.gapCount,
-            Formats.seconds(state.stats.longestGapMs),
-            state.stats.lostLines,
-        ),
-    )
+    state.stats?.let { stats ->
+        SmallMuted(
+            stringResource(
+                R.string.live_stats,
+                stats.gapCount,
+                Formats.seconds(stats.longestGapMs),
+                stats.lostLines,
+            ),
+        )
+    }
 }
 
 /** Kamera önizlemesi için ayrılan alan. Görüntü işleme modülü geldiğinde burası doldurulacak. */

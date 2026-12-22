@@ -1,7 +1,7 @@
 package com.cdtp_project.first.ui.navigation
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -17,7 +17,7 @@ import androidx.navigation.compose.rememberNavController
 import com.cdtp_project.first.AppContainer
 import com.cdtp_project.first.devtools.DeveloperScreen
 import com.cdtp_project.first.session.TaskType
-import com.cdtp_project.first.ui.model.ConnectionUiState
+import com.cdtp_project.first.ui.model.ConnectionProblem
 import com.cdtp_project.first.ui.model.LiveUiState
 import com.cdtp_project.first.ui.model.SourceKind
 import com.cdtp_project.first.ui.screens.ConnectionScreen
@@ -28,11 +28,10 @@ import com.cdtp_project.first.ui.screens.SettingsScreen
 import com.cdtp_project.first.ui.screens.TaskSelectScreen
 
 /*
- * Ekranlar yalnız durum (ui/model) alır. Bu adımda veri katmanı henüz bağlı olmadığı için
- * ekranlara dürüst boş durumlar verilir: bağlı değil, değer "—", değerlendirme ve kayıt yok.
- * Adım 3–4: LiveUiState TelemetrySource + LinkMonitor'dan; adım 6: görev seçimi ve "Testi Başlat"
- * koşulu TestSession'dan; adım 7: ResultUiState Evaluator'dan; adım 8: Geçmiş Room'dan;
- * adım 10: ConnectionUiState Bluetooth katmanından gelir.
+ * Ekranlar yalnız durum (ui/model) alır. Bağlantı ve telemetri ConnectionController'dan gelir.
+ * Henüz bağlı olmayan katmanlar için dürüst boş durumlar verilir: değerlendirme ve kayıt yok.
+ * Adım 4: bağlantı istatistikleri LinkMonitor'dan; adım 6: görev seçimi ve "Testi Başlat"
+ * koşulu TestSession'dan; adım 7: ResultUiState Evaluator'dan; adım 8: Geçmiş Room'dan gelir.
  */
 @Composable
 fun AppNavHost(container: AppContainer) {
@@ -43,24 +42,39 @@ fun AppNavHost(container: AppContainer) {
     // Geçici: adım 6'da TestSession'a taşınacak.
     var selectedTaskName by rememberSaveable { mutableStateOf<String?>(null) }
     val selectedTask = selectedTaskName?.let(TaskType::valueOf)
-    // Geçici: adım 10'da bağlantı katmanına taşınacak.
-    var sourceName by rememberSaveable { mutableStateOf(SourceKind.ROBOT_BLUETOOTH.name) }
+    val controller = container.connection
+    val connection by controller.state.collectAsState()
+    val withBluetooth = rememberBluetoothGate(container.bleScanner, controller::reportProblem)
 
     NavHost(navController = nav, startDestination = Route.Start.path) {
         composable(Route.Connection.path) {
             ConnectionScreen(
-                state = ConnectionUiState(source = SourceKind.valueOf(sourceName)),
+                state = connection,
                 developerEnabled = developerEnabled,
-                onSelectSource = { sourceName = it.name },
-                onSelectDevice = {},
-                onConnect = null,
-                onDisconnect = {},
-                onOpenBluetoothSettings = {
-                    try {
-                        context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
-                    } catch (_: ActivityNotFoundException) {
-                        context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                onSelectSource = controller::selectSource,
+                onSelectDevice = { controller.selectDevice(it.address) },
+                onScan = {
+                    withBluetooth {
+                        if (container.bleScanner.locationReady()) {
+                            controller.startScan()
+                        } else {
+                            controller.reportProblem(ConnectionProblem.LOCATION_OFF)
+                        }
                     }
+                },
+                onConnect = when {
+                    connection.source == SourceKind.FAKE -> controller::connect
+                    connection.selectedAddress == null -> null
+                    else -> ({ withBluetooth(controller::connect) })
+                },
+                onDisconnect = controller::disconnect,
+                onOpenAppSettings = {
+                    context.startActivity(
+                        Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null),
+                        ),
+                    )
                 },
                 onOpenTaskSelect = { nav.open(Route.TaskSelect) },
                 onOpenHistory = { nav.open(Route.History) },
@@ -79,7 +93,13 @@ fun AppNavHost(container: AppContainer) {
         }
         composable(Route.Live.path) {
             LiveScreen(
-                state = LiveUiState(task = selectedTask),
+                state = LiveUiState(
+                    task = selectedTask,
+                    link = connection.link,
+                    batteryPct = connection.telemetry.batteryPct,
+                    batteryMv = connection.telemetry.batteryMv,
+                    tiltDeg = connection.telemetry.tiltDeg,
+                ),
                 onFinishTest = {
                     // Canlı izleme geri yığınından çıkar; Sonuç'tan geri, Görev seçimine döner.
                     nav.navigate(Route.Result.path) {

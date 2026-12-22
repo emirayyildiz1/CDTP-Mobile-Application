@@ -104,7 +104,8 @@ data class LiveUiState(
     val cameraConnected: Boolean = false,
     val motion: MotionState? = null,
     val direction: Direction? = null,
-    val stats: LinkStats = LinkStats(),
+    /** LinkMonitor (adım 4) bağlanana kadar `null`; ölçülmemiş sayaç gösterilmez. */
+    val stats: LinkStats? = null,
 )
 
 enum class Verdict { PASSED, FAILED }
@@ -132,23 +133,31 @@ data class ResultUiState(
     val maxAbsTiltDeg: Float?,
 )
 
-/** Eşleşmiş Bluetooth cihazı (adım 10). */
-data class PairedDevice(val name: String, val address: String, val lastUsed: Boolean)
-
-/** Bağlantı ekranındaki cihaz listesi. */
-sealed interface DeviceList {
-    /** Bluetooth katmanı henüz listeyi vermedi. */
-    data object NotLoaded : DeviceList
-    data class Loaded(val devices: List<PairedDevice>) : DeviceList
+/** Taramada bulunan veya son kullanılan cihaz. Adını yayınlamayan cihazda [name] `null`'dır. */
+data class RobotDevice(
+    val name: String?,
+    val address: String,
+    val lastUsed: Boolean,
+    /** Telemetri servisini yayınlıyor. */
+    val isRobot: Boolean = false,
+) {
+    val label: String get() = name ?: address
 }
+
+enum class ScanState { NOT_STARTED, SCANNING, FINISHED }
+
+/** Kullanıcının çözmesi gereken bağlantı sorunu. */
+enum class ConnectionProblem { PERMISSION_DENIED, BLUETOOTH_OFF, LOCATION_OFF, SCAN_FAILED }
 
 enum class SourceKind { ROBOT_BLUETOOTH, FAKE }
 
 data class ConnectionUiState(
     val link: LinkStatus = LinkStatus.Disconnected,
     val source: SourceKind = SourceKind.ROBOT_BLUETOOTH,
-    val devices: DeviceList = DeviceList.NotLoaded,
+    val devices: List<RobotDevice> = emptyList(),
+    val scan: ScanState = ScanState.NOT_STARTED,
     val selectedAddress: String? = null,
+    val problem: ConnectionProblem? = null,
     val telemetry: TelemetryReadout = TelemetryReadout(),
 )
 

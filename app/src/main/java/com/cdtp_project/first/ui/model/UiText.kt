@@ -98,6 +98,16 @@ fun LinkStatus.text(gapThresholdMs: Long = AppConfig.protocol.linkGapThresholdMs
     }
 }
 
+@Composable
+fun ConnectionProblem.text(): String = stringResource(
+    when (this) {
+        ConnectionProblem.PERMISSION_DENIED -> R.string.problem_permission
+        ConnectionProblem.BLUETOOTH_OFF -> R.string.problem_bluetooth_off
+        ConnectionProblem.LOCATION_OFF -> R.string.problem_location_off
+        ConnectionProblem.SCAN_FAILED -> R.string.problem_scan_failed
+    },
+)
+
 val Verdict.level: StatusLevel
     get() = if (this == Verdict.PASSED) StatusLevel.OK else StatusLevel.ERROR
 

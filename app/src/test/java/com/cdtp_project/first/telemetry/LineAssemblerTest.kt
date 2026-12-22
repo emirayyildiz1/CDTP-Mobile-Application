@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Karşıladığı gereksinimler: G-03 (SPP bayt akışından satır çıkarma: yarım satırlar birleşir),
+ * Karşıladığı gereksinimler: G-03 (BLE bayt akışından satır çıkarma: yarım satırlar birleşir),
  * G-04 (128 karakteri aşan satır bozuk sayılır ve tampon temizlenir).
  * prompt.txt bölüm 4 ve bölüm 6 ("satır biriktirme tamponu elle yönetilir").
  */
