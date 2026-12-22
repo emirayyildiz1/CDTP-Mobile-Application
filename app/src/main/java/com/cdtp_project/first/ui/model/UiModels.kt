@@ -2,6 +2,7 @@ package com.cdtp_project.first.ui.model
 
 import com.cdtp_project.first.evaluation.EvaluationConfig
 import com.cdtp_project.first.session.TaskType
+import com.cdtp_project.first.telemetry.RobotCommand
 import com.cdtp_project.first.telemetry.TelemetrySample
 import com.cdtp_project.first.ui.components.StatusLevel
 import com.cdtp_project.first.vision.Direction
@@ -55,6 +56,7 @@ data class TelemetryReadout(
     val tiltDeg: Float? = null,
     val batteryPct: Int? = null,
     val batteryMv: Int? = null,
+    val command: RobotCommand? = null,
     val seq: Long? = null,
     val robotTimeMs: Long? = null,
     val lastDataAgeMs: Long? = null,
@@ -66,6 +68,7 @@ data class TelemetryReadout(
             tiltDeg = sample?.tiltDeg,
             batteryPct = sample?.batteryPct,
             batteryMv = sample?.batteryMv,
+            command = sample?.command,
             seq = sample?.seq,
             robotTimeMs = sample?.robotTimeMs,
             lastDataAgeMs = sample?.let { (nowElapsedMs - it.receivedAtElapsedMs).coerceAtLeast(0) },
@@ -159,6 +162,8 @@ data class ConnectionUiState(
     val selectedAddress: String? = null,
     val problem: ConnectionProblem? = null,
     val telemetry: TelemetryReadout = TelemetryReadout(),
+    /** Son gelen satır çözümlenemediyse satırın kendisi; geçerli satır gelince `null`. */
+    val malformedLine: String? = null,
 )
 
 enum class Integrity { VERIFIED, BROKEN }

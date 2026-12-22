@@ -1,16 +1,17 @@
 package com.cdtp_project.first.telemetry
 
 /**
- * Telemetri protokolünün değerleri (prompt.txt bölüm 4, taslak).
- * Satır biçimi: `seq,t_ms,battery_pct,tilt_deg[,battery_mv]`.
- * UUID'ler ve satır biçimi robotun ESP32 yazılımıyla aynı olmalıdır.
+ * Telemetri protokolünün değerleri (prompt.txt bölüm 4).
+ * Robotun satır biçimi: `seq,t_ms[,battery_pct],command`; eğimli biçim
+ * `seq,t_ms,battery_pct,tilt_deg[,battery_mv]` de kabul edilir.
+ * UUID'ler ve satır biçimi robotun ESP32 yazılımıyla (`app/esp_kodu.txt`) aynı olmalıdır.
  */
 data class ProtocolConfig(
-    /** BLE telemetri servisi (Nordic UART Service). Bunu yayınlayan cihaz listede öne alınır. */
-    val bleServiceUuid: String = "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
-    /** Robotun satırları notify ile gönderdiği karakteristik. */
-    val bleTelemetryUuid: String = "6e400003-b5a3-f393-e0a9-e50e24dcca9e",
-    /** İstenen MTU. Robot kabul etmese de satırlar parçalardan birleştirilir. */
+    /** Robotun BLE servisi (`SERVICE_UUID`). Bunu yayınlayan cihaz listede öne alınır. */
+    val bleServiceUuid: String = "4fafc201-1fb5-459e-8fcc-c5c9c331914b",
+    /** Robotun satırları notify ile gönderdiği karakteristik (`TELEMETRY_CHAR_UUID`). */
+    val bleTelemetryUuid: String = "1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e",
+    /** İstenen MTU. Varsayılan MTU'da bildirim 20 baytta kesilir; satır bundan uzun olabilir. */
     val bleMtu: Int = 247,
     val scanDurationMs: Long = 10_000,
     /** Bağlanma ve abonelik bu sürede bitmezse deneme başarısız sayılır. */
@@ -20,7 +21,9 @@ data class ProtocolConfig(
     /** Bu uzunluğu aşan satır bozuktur; tampon temizlenir. */
     val maxLineLength: Int = 128,
     val fieldSeparator: Char = ',',
-    /** Zorunlu alan sayısı (seq, t_ms, battery_pct, tilt_deg). */
+    /** Komutlu satırın alan sayısı; pil göndermeyen robotta 3 (seq, t_ms, command). */
+    val commandFields: IntRange = 3..4,
+    /** Eğimli satırda zorunlu alan sayısı (seq, t_ms, battery_pct, tilt_deg). */
     val requiredFields: Int = 4,
     /** İsteğe bağlı battery_mv ile en çok alan sayısı. */
     val maxFields: Int = 5,

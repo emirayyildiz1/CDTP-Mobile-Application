@@ -1,0 +1,182 @@
+// ============================================================
+// Robot (RX): ESP32 BLE Server (Çoklu Bağlantı: Eldiven + Telefon/nRF)
+// WRITE: Eldiven -> Robot (<seq,cmd,crc>)
+// NOTIFY: Robot -> Telefon/nRF (1 Hz Telemetri)
+// Güvenlik: 500 ms boyunca geçerli paket gelmezse 'S' (DUR) üretir.
+// ============================================================
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BLE2902.h>
+
+// Eldiven (Client) ile eşleşecek mevcut UUID'ler
+#define SERVICE_UUID            "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
+#define CMD_CHARACTERISTIC_UUID "beb5483e-36e1-4688-b7f5-ea07361b26a8"
+
+// Telefon / nRF Connect'in canlı veri okuyacağı NOTIFY UUID
+#define TELEMETRY_CHAR_UUID     "1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e"
+
+// Güvenlik ve Zamanlama Ayarları
+const unsigned long TIMEOUT_MS = 500; // Plan gereği <= 500 ms
+unsigned long lastValidPacketTime = 0;
+unsigned long lastTelemetryTime = 0;
+unsigned long packetCount = 0;
+
+char activeCommand = 'S';
+int connectedCount = 0; // Aynı anda bağlı cihaz sayısı (eldiven + telefon)
+
+BLECharacteristic* pTelemetryCharacteristic = nullptr;
+
+// Kontrol kartına (KOM) giden UART pinleri (ESP32 standart Serial2)
+const int KOM_RX_PIN = 16;
+const int KOM_TX_PIN = 17;
+
+// Basit XOR Checksum (Eldiven ile aynı fonksiyon)
+uint8_t calcCRC(uint16_t seq, char cmd) {
+  return (uint8_t)((seq & 0xFF) ^ ((seq >> 8) & 0xFF) ^ (uint8_t)cmd);
+}
+
+void sendToControlBoard(char cmd) {
+  // Kontrol kartına (KOM) UART üzerinden komutu gönder
+  Serial2.println(cmd);
+
+  // USB Seri Monitörde test için yazdır
+  Serial.print("KOM'a giden komut: ");
+  Serial.println(cmd);
+}
+
+void sendTelemetryNotify() {
+  packetCount++;
+  unsigned long now = millis();
+
+  // Format: satirNo,ms,aktifKomut
+  String payload = String(packetCount) + "," +
+                   String(now) + "," +
+                   String(activeCommand);
+
+  Serial.print("TELEMETRI (1 Hz): ");
+  Serial.println(payload);
+
+  // En az 1 cihaz bağlıysa Notify gönder
+  if (connectedCount > 0 && pTelemetryCharacteristic != nullptr) {
+    pTelemetryCharacteristic->setValue(payload.c_str());
+    pTelemetryCharacteristic->notify();
+  }
+}
+
+// BLE Bağlantı Durumu Callback'leri (Çoklu Bağlantı Destekli)
+class MyServerCallbacks : public BLEServerCallbacks {
+  void onConnect(BLEServer* pServer) {
+    connectedCount++;
+    Serial.print("BLE: Yeni cihaz baglandi! Toplam bagli cihaz: ");
+    Serial.println(connectedCount);
+
+    // İlk cihaz bağlandığında ikinci cihaz (telefon/eldiven) da bağlanabilsin diye
+    // reklam (advertising) yayınını yeniden başlat
+    delay(100);
+    BLEDevice::startAdvertising();
+  }
+
+  void onDisconnect(BLEServer* pServer) {
+    if (connectedCount > 0) connectedCount--;
+    Serial.print("BLE: Bir cihaz koptu! Kalan bagli cihaz: ");
+    Serial.println(connectedCount);
+
+    // Bağlantı koptuğunda tekrar bağlanabilmesi için yayını sürdür
+    delay(100);
+    BLEDevice::startAdvertising();
+  }
+};
+
+// Eldivenden veya telefondan komut geldiğinde çalışan callback
+class MyCharacteristicCallbacks : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic* pCharacteristic) {
+    String line = pCharacteristic->getValue();
+    line.trim();
+
+    if (line.length() == 0) return;
+
+    // Format kontrolü: <seq,cmd,crc>
+    if (line.startsWith("<") && line.endsWith(">")) {
+      line = line.substring(1, line.length() - 1);
+      int firstComma  = line.indexOf(',');
+      int secondComma = line.indexOf(',', firstComma + 1);
+
+      if (firstComma > 0 && secondComma > firstComma) {
+        uint16_t seq  = line.substring(0, firstComma).toInt();
+        char cmd      = line.substring(firstComma + 1, secondComma).charAt(0);
+        uint8_t rxCrc = line.substring(secondComma + 1).toInt();
+
+        // CRC ve geçerli komut doğrulaması
+        if (rxCrc == calcCRC(seq, cmd) &&
+            (cmd == 'F' || cmd == 'B' || cmd == 'L' || cmd == 'R' || cmd == 'S')) {
+          lastValidPacketTime = millis();
+          activeCommand = cmd;
+          sendToControlBoard(activeCommand);
+        } else {
+          Serial.println("HATA: Bozuk CRC veya gecersiz komut!");
+        }
+      }
+    }
+  }
+};
+
+void setup() {
+  Serial.begin(115200);
+
+  // Kontrol kartına (KOM) giden UART başlat
+  Serial2.begin(115200, SERIAL_8N1, KOM_RX_PIN, KOM_TX_PIN);
+
+  // BLE Server'ı başlat
+  BLEDevice::init("HastaDestekRobotu_RX");
+  BLEServer* pServer = BLEDevice::createServer();
+  pServer->setCallbacks(new MyServerCallbacks());
+
+  // Servisi oluştur
+  BLEService* pService = pServer->createService(SERVICE_UUID);
+
+  // 1) Komut Alma Karakteristiği (Eldiven -> Robot)
+  BLECharacteristic* pCmdCharacteristic = pService->createCharacteristic(
+    CMD_CHARACTERISTIC_UUID,
+    BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR
+  );
+  pCmdCharacteristic->setCallbacks(new MyCharacteristicCallbacks());
+
+  // 2) Telemetri Gönderme Karakteristiği (Robot -> Telefon / nRF Connect)
+  pTelemetryCharacteristic = pService->createCharacteristic(
+    TELEMETRY_CHAR_UUID,
+    BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY
+  );
+  pTelemetryCharacteristic->addDescriptor(new BLE2902());
+
+  pService->start();
+
+  // Yayın (advertising) başlat
+  BLEAdvertising* pAdvertising = BLEDevice::getAdvertising();
+  pAdvertising->addServiceUUID(SERVICE_UUID);
+  pAdvertising->setScanResponse(true);
+  pAdvertising->start();
+
+  Serial.println("Robot BLE Server (Coklu Baglanti: Eldiven + Telefon) hazir!");
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  // Heartbeat / Timeout Kontrolü (500 ms)
+  if (now - lastValidPacketTime > TIMEOUT_MS) {
+    if (activeCommand != 'S') {
+      activeCommand = 'S';
+      sendToControlBoard('S');
+      Serial.println("TIMEOUT (500 ms): Baglanti koptu -> DUR (S)");
+    }
+  }
+
+  // 1 Hz (her 1 saniyede bir) telefona Notify gönder
+  if (now - lastTelemetryTime >= 1000) {
+    lastTelemetryTime = now;
+    sendTelemetryNotify();
+  }
+
+  delay(20);
+}

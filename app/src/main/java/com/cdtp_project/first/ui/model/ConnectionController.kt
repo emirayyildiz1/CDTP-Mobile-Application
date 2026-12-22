@@ -3,6 +3,8 @@ package com.cdtp_project.first.ui.model
 import com.cdtp_project.first.AppConfig
 import com.cdtp_project.first.telemetry.ConnectionState
 import com.cdtp_project.first.telemetry.LastRobotStore
+import com.cdtp_project.first.telemetry.ParseResult
+import com.cdtp_project.first.telemetry.ReceivedLine
 import com.cdtp_project.first.telemetry.RobotScanner
 import com.cdtp_project.first.telemetry.ScannedRobot
 import com.cdtp_project.first.telemetry.TelemetrySample
@@ -52,6 +54,7 @@ class ConnectionController(
         val connection: ConnectionState = ConnectionState.Disconnected,
         val deviceName: String = "",
         val sample: TelemetrySample? = null,
+        val malformedLine: String? = null,
     )
 
     private val model = MutableStateFlow(
@@ -158,12 +161,13 @@ class ConnectionController(
                         },
                         problem = null,
                         sample = null,
+                        malformedLine = null,
                     )
                 }
                 active = source
                 // UNDISPATCHED: abonelik start()'tan önce kurulur, ilk satır kaybolmaz.
                 collectors = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    launch(start = CoroutineStart.UNDISPATCHED) { source.samples.collect { s -> model.update { it.copy(sample = s) } } }
+                    launch(start = CoroutineStart.UNDISPATCHED) { source.lines.collect(::onLine) }
                     launch { source.connection.collect { c -> model.update { it.copy(connection = c) } } }
                 }
                 source.start()
@@ -180,7 +184,14 @@ class ConnectionController(
         active = null
         collectors?.cancelAndJoin()
         collectors = null
-        model.update { it.copy(connection = ConnectionState.Disconnected, sample = null) }
+        model.update { it.copy(connection = ConnectionState.Disconnected, sample = null, malformedLine = null) }
+    }
+
+    private fun onLine(line: ReceivedLine) = model.update {
+        when (val result = line.result) {
+            is ParseResult.Ok -> it.copy(sample = result.sample, malformedLine = null)
+            is ParseResult.Malformed -> it.copy(malformedLine = result.line)
+        }
     }
 
     private fun Model.toUi(): ConnectionUiState {
@@ -199,6 +210,7 @@ class ConnectionController(
             selectedAddress = selectedAddress,
             problem = problem,
             telemetry = readout,
+            malformedLine = malformedLine,
         )
     }
 

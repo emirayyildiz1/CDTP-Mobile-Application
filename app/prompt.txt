@@ -90,33 +90,40 @@ kartımız da yok. Bu yüzden:
      Android telefonda yapılır.
 
 ==============================================================================
-4. TELEMETRİ PROTOKOLÜ (taslak, robot tarafıyla onaylanacak)
+4. TELEMETRİ PROTOKOLÜ (robotun ESP32 koduna göre: app/esp_kodu.txt)
 ==============================================================================
 
-Taşıma: BLE. Robot GATT sunucusu, telefon istemcidir (Nordic UART Service).
-  Servis UUID:                 6e400001-b5a3-f393-e0a9-e50e24dcca9e
-  Telemetri karakteristiği:    6e400003-b5a3-f393-e0a9-e50e24dcca9e (notify)
+Taşıma: BLE. Robot GATT sunucusu, telefon istemcidir.
+  Servis UUID:                 4fafc201-1fb5-459e-8fcc-c5c9c331914b
+  Telemetri karakteristiği:    1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e (notify)
   Robot, servis UUID'sini yayınında (advertising) bulundurur.
-Bir satır birden çok bildirime bölünebilir. Bu yüzden:
-  - Robot saniyede bir TEK SATIR gönderir, satır '\n' ile biter ('\r' gelirse
-    yok sayılır).
+  - Robot saniyede bir TEK SATIR gönderir. Her bildirim tam bir satırdır; satır
+    sonu karakteri gerekmez ('\r' ve '\n' gelirse yok sayılır).
+  - Satır 20 baytı aşabildiği için telefon daha büyük MTU ister.
   - Kodlama ASCII. Alanlar virgülle ayrılır, ondalık ayırıcı NOKTADIR.
 
-Satır biçimi:
+Satır biçimi (robotun şu an gönderdiği):
+  seq,t_ms,command
+Pil ölçümü eklenince (uygulama ikisini de kabul eder):
+  seq,t_ms,battery_pct,command
+Eğimli biçim (sahte kaynak kullanır; robot eğim gönderince geçerli olacak):
   seq,t_ms,battery_pct,tilt_deg[,battery_mv]
 
   seq          tam sayı ≥ 0, her satırda 1 artar (kayıp satır tespiti için)
   t_ms         robotun açılışından beri geçen süre, ms, tam sayı ≥ 0
-  battery_pct  pil düzeyi, tam sayı 0–100
+  battery_pct  pil düzeyi, 0–100, ondalıklı olabilir (tam sayıya yuvarlanır)
+  command      robotun uyguladığı komut: F, B, L, R, S (ileri, geri, sol, sağ, dur)
   tilt_deg     eğim açısı, derece, ondalıklı, işaretli (örn. -1.25)
   battery_mv   İSTEĞE BAĞLI 5. alan, pil gerilimi mV. Gelirse kullanılır,
                gelmezse sorun yok. (Açık soru: bkz. bölüm 13.)
 
+Örnek:  12,12034,S
+Örnek:  12,12034,85.0,S
 Örnek:  152,152034,78,-1.25
 Örnek:  153,153035,78,-0.98,11870
 
 Çözümleme kuralları (TelemetryParser saf fonksiyon olacak):
-  - 4 veya 5 alan kabul edilir; diğer her durum "bozuk satır".
+  - Komutlu satırda 3 veya 4, eğimli satırda 4 veya 5 alan kabul edilir; diğer her durum "bozuk satır".
   - Sayıya çevrilemeyen alan, aralık dışı değer (battery_pct ∉ [0,100],
     |tilt_deg| > 90, negatif seq/t_ms) → bozuk satır.
   - 128 karakteri aşan satır → bozuk satır (ve tampon temizlenir).
@@ -212,8 +219,7 @@ Satır biçimi:
   - Bluetooth kapalıysa açma isteği gösterilir.
   - Bağlantı: connectGatt (TRANSPORT_LE), MTU isteği, servis keşfi, bildirime
     abonelik. Bağlanmadan önce tarama durdurulur.
-  - Okuma: bildirimlerden satır çıkar; satır biriktirme tamponunu kendin
-    yönet (yarım satırları birleştir, 128 karakter sınırı).
+  - Okuma: her bildirim bir satırdır (128 karakter sınırı).
   - Yeniden bağlanma: bağlantı koparsa veya kurulamazsa otomatik dene.
     Bekleme aralığı 0,5 s → 1 s → 2 s, sonra 2 s'de sabit. Kullanıcı
     "Bağlantıyı kes" demediği sürece dener. Her deneme olay kaydına girer.
@@ -457,8 +463,10 @@ Her adımın sonunda: derleniyor, testler geçiyor, kısa özet, onay bekle.
 ==============================================================================
 
   - battery_mv alanı protokole eklenecek mi? (Varsayım: isteğe bağlı 5. alan.)
-  - Robot tarafında satırı kim gönderiyor ve alan sırası onaylandı mı?
-    (Varsayım: bölüm 4 geçerli.)
+  - Robot pil yüzdesini ne zaman gönderecek? Şu anki ESP32 kodu göndermiyor;
+    pil "--" görünür, Şarj Etme görevi ölçülemez.
+  - Robot eğimi (tilt_deg) ne zaman ve hangi alanda gönderecek? Şu anki ESP32
+    kodu göndermiyor; eğim "--" görünür, eğime bağlı ölçütler ölçülemez.
   - Dönüş görevinde kabul edilen açı toleransı? (Varsayım: 90° ± 30°.)
   - Devrilme eşiği? (Varsayım: |eğim| > 30°.)
   - Bütünleşik görevin bitiş koşulu ve "kutu durumu"nun tam tanımı?

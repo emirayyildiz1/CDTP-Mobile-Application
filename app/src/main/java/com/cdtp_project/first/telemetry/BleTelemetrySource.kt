@@ -20,7 +20,7 @@ import java.io.IOException
 /** Robota tek bir BLE bağlantısı. Gerçeği [GattLink]; testte sahtesi kullanılır. */
 fun interface BleLink {
     /**
-     * Bağlanır, telemetriye abone olunca [onReady]'yi çağırır ve gelen baytları [onBytes]'a verir.
+     * Bağlanır, telemetriye abone olunca [onReady]'yi çağırır ve her bildirimi [onBytes]'a verir.
      * Normal dönmez: bağlantı kurulamaz veya koparsa [IOException] fırlatır.
      */
     suspend fun stream(onReady: () -> Unit, onBytes: (ByteArray) -> Unit)
@@ -56,14 +56,13 @@ class BleTelemetrySource(
         job = scope.launch {
             var failures = 0
             while (isActive) {
-                val receiver = LineReceiver()
                 try {
                     link.stream(
                         onReady = {
                             failures = 0
                             _connection.value = ConnectionState.Connected
                         },
-                        onBytes = receiver::onBytes,
+                        onBytes = ::onNotification,
                     )
                 } catch (_: IOException) {
                     // Bağlantı yok veya koptu: aşağıda yeniden denenir.
@@ -82,29 +81,24 @@ class BleTelemetrySource(
         _connection.value = ConnectionState.Disconnected
     }
 
-    /** Tek bağlantının bayt akışını satırlara çevirir. */
-    private inner class LineReceiver {
-        private val assembler = LineAssembler(config.maxLineLength)
-        private var synced = false
-
-        fun onBytes(bytes: ByteArray) {
-            var data = bytes
-            if (!synced) {
-                // Abonelik bir satırın ortasına denk gelebilir. Yarım satır geçerli gibi
-                // çözümlenebileceği için ("52,1000,78,0.5") ilk '\n'e kadar olan kısım atılır.
-                val newline = bytes.indexOf('\n'.code.toByte())
-                if (newline < 0) return
-                synced = true
-                data = bytes.copyOfRange(newline + 1, bytes.size)
+    /**
+     * Robot her satırı tek bildirimde, satır sonu koymadan gönderir: bildirimin sonu satırın
+     * sonudur. Satır sonu da gelirse fazladan boş satır üretilmez.
+     */
+    private fun onNotification(bytes: ByteArray) {
+        val now = clock()
+        val assembler = LineAssembler(config.maxLineLength)
+        val end = if (bytes.lastOrNull() == NEWLINE) byteArrayOf() else byteArrayOf(NEWLINE)
+        assembler.feed(bytes + end).forEach { chunk ->
+            val text = when (chunk) {
+                is LineAssembler.Chunk.Line -> chunk.text
+                is LineAssembler.Chunk.Overflow -> chunk.head
             }
-            val now = clock()
-            assembler.feed(data).forEach { chunk ->
-                val text = when (chunk) {
-                    is LineAssembler.Chunk.Line -> chunk.text
-                    is LineAssembler.Chunk.Overflow -> chunk.head
-                }
-                _lines.tryEmit(ReceivedLine(text, now, parser.parse(text, now)))
-            }
+            _lines.tryEmit(ReceivedLine(text, now, parser.parse(text, now)))
         }
+    }
+
+    private companion object {
+        const val NEWLINE = '\n'.code.toByte()
     }
 }

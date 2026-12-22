@@ -1,6 +1,7 @@
 package com.cdtp_project.first.telemetry
 
 import com.cdtp_project.first.AppConfig
+import kotlin.math.roundToInt
 
 /** Bir satırın çözümleme sonucu. Bozuk satır istisna değil, sıradan bir sonuçtur. */
 sealed interface ParseResult {
@@ -17,7 +18,7 @@ enum class MalformedReason {
     /** Satır en çok uzunluğu aşıyor. */
     TOO_LONG,
 
-    /** Alan sayısı 4 veya 5 değil. */
+    /** Alan sayısı satır biçimine uymuyor. */
     FIELD_COUNT,
 
     /** Bir alan protokoldeki sayı biçimine uymuyor. */
@@ -42,14 +43,25 @@ class TelemetryParser(private val config: ProtocolConfig = AppConfig.protocol) {
         if (text.length > config.maxLineLength) return bad(MalformedReason.TOO_LONG)
 
         val fields = text.split(config.fieldSeparator)
-        if (fields.size !in config.requiredFields..config.maxFields) {
+        // Komut harfiyle biten satırda eğim, robot göndermiyorsa pil de yoktur.
+        val command = RobotCommand.entries.find { it.code == fields.last() }
+        val validSizes = if (command != null) config.commandFields else config.requiredFields..config.maxFields
+        if (fields.size !in validSizes) {
             return bad(MalformedReason.FIELD_COUNT)
         }
 
         val seq = fields[0].toProtocolLong() ?: return bad(MalformedReason.NOT_A_NUMBER)
         val tMs = fields[1].toProtocolLong() ?: return bad(MalformedReason.NOT_A_NUMBER)
-        val pct = fields[2].toProtocolLong() ?: return bad(MalformedReason.NOT_A_NUMBER)
-        val tilt = fields[3].toProtocolDecimal() ?: return bad(MalformedReason.NOT_A_NUMBER)
+        val pct = if (command != null && fields.size == config.commandFields.first) {
+            null
+        } else {
+            fields[2].toProtocolDecimal() ?: return bad(MalformedReason.NOT_A_NUMBER)
+        }
+        val tilt = if (command == null) {
+            fields[3].toProtocolDecimal() ?: return bad(MalformedReason.NOT_A_NUMBER)
+        } else {
+            null
+        }
         val mv = if (fields.size == 5) {
             fields[4].toProtocolLong() ?: return bad(MalformedReason.NOT_A_NUMBER)
         } else {
@@ -57,20 +69,21 @@ class TelemetryParser(private val config: ProtocolConfig = AppConfig.protocol) {
         }
 
         if (seq < 0 || tMs < 0) return bad(MalformedReason.OUT_OF_RANGE)
-        if (pct !in config.batteryPctRange.first.toLong()..config.batteryPctRange.last.toLong()) {
+        if (pct != null && (pct < config.batteryPctRange.first || pct > config.batteryPctRange.last)) {
             return bad(MalformedReason.OUT_OF_RANGE)
         }
-        if (kotlin.math.abs(tilt) > config.maxAbsTiltDeg) return bad(MalformedReason.OUT_OF_RANGE)
+        if (tilt != null && kotlin.math.abs(tilt) > config.maxAbsTiltDeg) return bad(MalformedReason.OUT_OF_RANGE)
         if (mv != null && mv !in Int.MIN_VALUE..Int.MAX_VALUE) return bad(MalformedReason.OUT_OF_RANGE)
 
         return ParseResult.Ok(
             TelemetrySample(
                 seq = seq,
                 robotTimeMs = tMs,
-                batteryPct = pct.toInt(),
+                batteryPct = pct?.roundToInt(),
                 tiltDeg = tilt,
                 batteryMv = mv?.toInt(),
                 receivedAtElapsedMs = receivedAtElapsedMs,
+                command = command,
             ),
         )
     }

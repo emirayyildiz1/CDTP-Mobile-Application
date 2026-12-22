@@ -69,6 +69,9 @@ fun ConnectionScreen(
     ) {
         val gap = AppConfig.protocol.linkGapThresholdMs
         StatusStrip(level = state.link.level(gap), text = state.link.text(gap))
+        state.malformedLine?.let {
+            StatusStrip(level = StatusLevel.WARNING, text = stringResource(R.string.connection_malformed, it))
+        }
         TelemetryPanel(state.telemetry)
 
         if (developerEnabled) {

@@ -9,7 +9,7 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 |---|---|---|
 | G-01 | Ş | Ö4-1: Robotla kablosuz bağlantı kurulur; şarj ve eğim 1 Hz ile alınıp canlı gösterilir. (1) |
 | G-02 | Ş | Veri akışında 2 s'yi aşan her boşluk kopma olarak tespit edilir; kopma sayısı, en uzun kopma ve ortalama satır aralığı tutulur. (1, 5.3) |
-| G-03 | T | Satır `seq,t_ms,battery_pct,tilt_deg[,battery_mv]` biçiminde ayrıştırılır; 4 veya 5 alan kabul edilir. (4) |
+| G-03 | T | Satır `seq,t_ms[,battery_pct],command` (robotun gönderdiği) veya `seq,t_ms,battery_pct,tilt_deg[,battery_mv]` biçiminde ayrıştırılır. (4) |
 | G-04 | T | Bozuk, aralık dışı veya 128 karakteri aşan satır uygulamayı çökertmez; atlanır, sayılır ve `MALFORMED_LINE` olarak kaydedilir. (4) |
 | G-05 | T | `seq` boşlukları kayıp satır sayılır; `seq` geriye giderse `ROBOT_RESTART` olur ve hata sayılmaz. (4) |
 | G-06 | T | Bağlantı koparsa 0,5 s → 1 s → 2 s aralıkla otomatik yeniden bağlanılır; her deneme kaydedilir. (6) |
@@ -37,7 +37,7 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 
 | Kimlik | Birim testi | Entegrasyon testi | Kabul testi | Durum |
 |---|---|---|---|---|
-| G-01 | `TelemetryReadoutTest` | `FakeTelemetrySourceTest` (normal_birHz_…), `BleTelemetrySourceTest`, `ConnectionControllerTest` | – | Adım 3: sahte kaynak ve telemetri paneli; adım 10: BLE kaynağı yazıldı, gerçek cihazda denenmedi |
+| G-01 | `TelemetryReadoutTest` | `FakeTelemetrySourceTest` (normal_birHz_…), `BleTelemetrySourceTest`, `ConnectionControllerTest` | – | Adım 3: sahte kaynak ve telemetri paneli; adım 10: BLE kaynağı ESP32 koduna uyarlandı, gerçek cihazda doğrulanmadı; robot pil ve eğim göndermiyor |
 | G-02 | `UiModelsTest` (veriYasi_sinirda_kopmaDegil_asincaKopma) | `FakeTelemetrySourceTest` (gap3s_…) | – | Adım 3: kopma senaryosu üretiliyor; ölçüm LinkMonitor'da (adım 4) |
 | G-03 | `TelemetryParserTest`, `LineAssemblerTest` | – | – | Adım 2: yazıldı, testler geçiyor |
 | G-04 | `TelemetryParserTest`, `LineAssemblerTest` | `FakeTelemetrySourceTest` (malformed_…) | – | Adım 2: yazıldı, testler geçiyor; olay kaydına yazma adım 8 |

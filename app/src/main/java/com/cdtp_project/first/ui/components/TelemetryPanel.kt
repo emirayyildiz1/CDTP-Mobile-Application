@@ -39,6 +39,7 @@ import com.cdtp_project.first.evaluation.EvaluationConfig
 import com.cdtp_project.first.ui.format.Formats
 import com.cdtp_project.first.ui.model.TelemetryReadout
 import com.cdtp_project.first.ui.model.TiltBand
+import com.cdtp_project.first.ui.model.label
 import com.cdtp_project.first.ui.model.tiltBand
 import com.cdtp_project.first.ui.theme.LocalPanelColors
 import com.cdtp_project.first.ui.theme.LocalStatusColors
@@ -148,12 +149,22 @@ fun TelemetryPanel(
 
 @Composable
 private fun RowScope.SmallTelemetryTiles(r: TelemetryReadout) {
-    InstrumentTile(
-        label = stringResource(R.string.tel_battery_mv),
-        value = r.batteryMv?.toString(),
-        unit = stringResource(R.string.unit_mv_short),
-        modifier = Modifier.weight(1f),
-    )
+    // Robotun satırında ya komut ya da eğim ve pil gerilimi bulunur.
+    if (r.command != null) {
+        InstrumentTile(
+            label = stringResource(R.string.tel_command),
+            value = r.command.label(),
+            unit = null,
+            modifier = Modifier.weight(1f),
+        )
+    } else {
+        InstrumentTile(
+            label = stringResource(R.string.tel_battery_mv),
+            value = r.batteryMv?.toString(),
+            unit = stringResource(R.string.unit_mv_short),
+            modifier = Modifier.weight(1f),
+        )
+    }
     InstrumentTile(
         label = stringResource(R.string.tel_robot_time),
         value = r.robotTimeMs?.let(Formats::uptime),

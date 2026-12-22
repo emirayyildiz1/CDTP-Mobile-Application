@@ -4,6 +4,7 @@ import com.cdtp_project.first.telemetry.BleTelemetrySource
 import com.cdtp_project.first.telemetry.FakeScenario
 import com.cdtp_project.first.telemetry.FakeTelemetrySource
 import com.cdtp_project.first.telemetry.LastRobotStore
+import com.cdtp_project.first.telemetry.RobotCommand
 import com.cdtp_project.first.telemetry.RobotScanner
 import com.cdtp_project.first.telemetry.ScannedRobot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -34,6 +35,7 @@ class ConnectionControllerTest {
     private val store = MemoryStore()
 
     private fun TestScope.controller(
+        robotLines: List<String> = listOf("1,1000,78.0,F"),
         scanner: RobotScanner = RobotScanner { flow { emit(robot); emit(robot); awaitCancellation() } },
     ): ConnectionController {
         val clock = { testScheduler.currentTime }
@@ -43,10 +45,10 @@ class ConnectionControllerTest {
             scanner = scanner,
             lastRobot = store,
             robotSource = {
-                // İlk satırdan sonra susan robot.
+                // Satırlarını gönderip susan robot.
                 BleTelemetrySource({ onReady, onBytes ->
                     onReady()
-                    onBytes("\n1,1000,78,-1.25,11870\n".toByteArray())
+                    robotLines.forEach { onBytes(it.toByteArray()) }
                     awaitCancellation()
                 }, backgroundScope, clock)
             },
@@ -70,7 +72,8 @@ class ConnectionControllerTest {
         runCurrent()
         assertEquals(ScanState.FINISHED, c.state.value.scan)
         assertEquals(78, c.state.value.telemetry.batteryPct)
-        assertEquals(-1.25f, c.state.value.telemetry.tiltDeg)
+        assertEquals(RobotCommand.FORWARD, c.state.value.telemetry.command)
+        assertNull(c.state.value.telemetry.tiltDeg)
         assertEquals(ScannedRobot("ROBOT-01", "AA"), store.robot)
 
         advanceTimeBy(2_401)
@@ -83,6 +86,27 @@ class ConnectionControllerTest {
     }
 
     @Test
+    fun pilsizSatir_gosterilir_bozukSatirBildirilir() = runTest {
+        store.robot = robot
+        val c = controller(robotLines = listOf("bozuk", "12,12034,S"))
+        c.connect()
+        runCurrent()
+        assertEquals(12L, c.state.value.telemetry.seq)
+        assertEquals(RobotCommand.STOP, c.state.value.telemetry.command)
+        assertNull(c.state.value.telemetry.batteryPct)
+        assertNull("Geçerli satır uyarıyı kaldırır", c.state.value.malformedLine)
+
+        val bad = controller(robotLines = listOf("12,12034,S", "bozuk"))
+        bad.connect()
+        runCurrent()
+        assertEquals("bozuk", bad.state.value.malformedLine)
+        assertEquals(12L, bad.state.value.telemetry.seq)
+        bad.disconnect()
+        runCurrent()
+        assertNull(bad.state.value.malformedLine)
+    }
+
+    @Test
     fun arama_suresiDolunca_biter_hataBildirilir() = runTest {
         val c = controller()
         c.startScan()
@@ -90,7 +114,7 @@ class ConnectionControllerTest {
         assertEquals(ScanState.FINISHED, c.state.value.scan)
         assertNull(c.state.value.problem)
 
-        val failing = controller { flow { throw IOException() } }
+        val failing = controller(scanner = { flow { throw IOException() } })
         failing.startScan()
         runCurrent()
         assertEquals(ConnectionProblem.SCAN_FAILED, failing.state.value.problem)
@@ -98,7 +122,7 @@ class ConnectionControllerTest {
 
     @Test
     fun servisYayinlamayanCihaz_listelenir_amaKendiligindenSecilmez() = runTest {
-        val c = controller { flow { emit(ScannedRobot("ESP32", "BB")); awaitCancellation() } }
+        val c = controller(scanner = { flow { emit(ScannedRobot("ESP32", "BB")); awaitCancellation() } })
         c.startScan()
         runCurrent()
         assertEquals(listOf(RobotDevice("ESP32", "BB", lastUsed = false)), c.state.value.devices)

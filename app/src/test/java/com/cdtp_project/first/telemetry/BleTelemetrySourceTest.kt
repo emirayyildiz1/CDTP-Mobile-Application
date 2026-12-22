@@ -13,7 +13,7 @@ import org.junit.Test
 import java.io.IOException
 
 /**
- * Karşıladığı gereksinimler: G-01 (BLE telemetri akışı), G-03/G-04 (parçalı ve bozuk satır),
+ * Karşıladığı gereksinimler: G-01 (BLE telemetri akışı), G-03/G-04 (satır sonsuz ve bozuk bildirim),
  * G-06 (0,5 s → 1 s → 2 s aralıkla yeniden bağlanma). GATT yerine sahte [BleLink] kullanılır.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -30,10 +30,11 @@ class BleTelemetrySourceTest {
     }
 
     @Test
-    fun parcaliBildirimler_birlesir_ilkYarimSatirAtilir() = runTest {
+    fun herBildirim_satirSonuOlmadanDa_birSatirdir() = runTest {
         val source = source { onReady, onBytes ->
             onReady()
-            listOf("52,1000,78,0.5\n153,15", "3035,78,-0.98,11870\nbozuk\n").forEach { onBytes(it.toByteArray()) }
+            listOf("1,1000,85.0,S", "2,2000,85.0,F\r\n", "bozuk", "9".repeat(200))
+                .forEach { onBytes(it.toByteArray()) }
             awaitCancellation()
         }
         val lines = collectLines(source)
@@ -41,9 +42,12 @@ class BleTelemetrySourceTest {
         runCurrent()
 
         assertEquals(ConnectionState.Connected, source.connection.value)
-        assertEquals(listOf("153,153035,78,-0.98,11870", "bozuk"), lines.map { it.text })
-        assertEquals(153L, (lines[0].result as ParseResult.Ok).sample.seq)
-        assertTrue(lines[1].result is ParseResult.Malformed)
+        assertEquals(listOf("1,1000,85.0,S", "2,2000,85.0,F", "bozuk", "9".repeat(129)), lines.map { it.text })
+        assertEquals(
+            listOf(RobotCommand.STOP, RobotCommand.FORWARD),
+            lines.take(2).map { (it.result as ParseResult.Ok).sample.command },
+        )
+        assertTrue(lines.drop(2).all { it.result is ParseResult.Malformed })
     }
 
     @Test

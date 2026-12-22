@@ -47,6 +47,8 @@
     <string name="tel_tilt">Eğim</string>
     <string name="tel_battery">Pil</string>
     <string name="tel_battery_mv">Pil gerilimi</string>
+    <string name="tel_command">Komut</string>
+    <string name="command_stop">Dur</string>
     <string name="tel_robot_time">Robot süresi</string>
     <string name="tel_seq">Satır no</string>
     <string name="quality_title">Bağlantı kalitesi</string>
@@ -71,6 +73,7 @@
     <string name="connection_scan_hint">Robotu açın ve \"Robot ara\"ya dokunun. Önceden eşleştirme gerekmez.</string>
     <string name="connection_scanning">Yakındaki cihazlar aranıyor.</string>
     <string name="connection_devices_empty">Robot bulunamadı. Robotun açık ve yakında olduğunu kontrol edip yeniden arayın.</string>
+    <string name="connection_malformed">Gelen satır okunamadı: %1$s</string>
     <string name="problem_permission">Bluetooth taraması için izin verilmedi. Uygulama ayarlarından izin verin.</string>
     <string name="problem_bluetooth_off">Bluetooth kapalı. Açmak için yeniden deneyin.</string>
     <string name="problem_location_off">Konum servisi kapalı. Bu Android sürümünde arama için konumu açın.</string>

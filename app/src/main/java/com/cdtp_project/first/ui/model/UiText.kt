@@ -7,6 +7,7 @@ import com.cdtp_project.first.R
 import com.cdtp_project.first.evaluation.EvaluationConfig
 import com.cdtp_project.first.session.TaskGroup
 import com.cdtp_project.first.session.TaskType
+import com.cdtp_project.first.telemetry.RobotCommand
 import com.cdtp_project.first.ui.components.StatusLevel
 import com.cdtp_project.first.ui.format.Formats
 import com.cdtp_project.first.vision.Direction
@@ -83,6 +84,17 @@ fun Direction.label(): String = stringResource(
         Direction.BACKWARD -> R.string.direction_backward
         Direction.LEFT -> R.string.direction_left
         Direction.RIGHT -> R.string.direction_right
+    },
+)
+
+@Composable
+fun RobotCommand.label(): String = stringResource(
+    when (this) {
+        RobotCommand.FORWARD -> R.string.direction_forward
+        RobotCommand.BACKWARD -> R.string.direction_backward
+        RobotCommand.LEFT -> R.string.direction_left
+        RobotCommand.RIGHT -> R.string.direction_right
+        RobotCommand.STOP -> R.string.command_stop
     },
 )
 

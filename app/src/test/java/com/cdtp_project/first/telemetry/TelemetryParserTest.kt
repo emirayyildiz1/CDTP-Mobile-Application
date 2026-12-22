@@ -39,7 +39,7 @@ class TelemetryParserTest {
         assertEquals(152L, s.seq)
         assertEquals(152_034L, s.robotTimeMs)
         assertEquals(78, s.batteryPct)
-        assertEquals(-1.25f, s.tiltDeg, 0f)
+        assertEquals(-1.25f, s.tiltDeg!!, 0f)
         assertNull(s.batteryMv)
         assertEquals(now, s.receivedAtElapsedMs)
     }
@@ -48,7 +48,7 @@ class TelemetryParserTest {
     fun besAlanliSatir() {
         val s = ok("153,153035,78,-0.98,11870")
         assertEquals(153L, s.seq)
-        assertEquals(-0.98f, s.tiltDeg, 0f)
+        assertEquals(-0.98f, s.tiltDeg!!, 0f)
         assertEquals(11_870, s.batteryMv)
     }
 
@@ -61,16 +61,16 @@ class TelemetryParserTest {
 
     @Test
     fun tamSayiEgim_veArtiIsaretliEgim_gecerli() {
-        assertEquals(3f, ok("1,1000,50,3").tiltDeg, 0f)
-        assertEquals(2.5f, ok("1,1000,50,+2.5").tiltDeg, 0f)
+        assertEquals(3f, ok("1,1000,50,3").tiltDeg!!, 0f)
+        assertEquals(2.5f, ok("1,1000,50,+2.5").tiltDeg!!, 0f)
     }
 
     @Test
     fun sinirDegerler_gecerli() {
         assertEquals(0, ok("0,0,0,0.0").batteryPct)
         assertEquals(100, ok("0,0,100,0.0").batteryPct)
-        assertEquals(90f, ok("0,0,50,90").tiltDeg, 0f)
-        assertEquals(-90f, ok("0,0,50,-90.0").tiltDeg, 0f)
+        assertEquals(90f, ok("0,0,50,90").tiltDeg!!, 0f)
+        assertEquals(-90f, ok("0,0,50,-90.0").tiltDeg!!, 0f)
     }
 
     @Test
@@ -108,7 +108,49 @@ class TelemetryParserTest {
     }
 
     @Test
-    fun ondalikYuzde_bozuk() = malformed("152,152034,78.5,-1.25", MalformedReason.NOT_A_NUMBER)
+    fun ondalikYuzde_yuvarlanir_aralikYuvarlamadanOnceDenetlenir() {
+        assertEquals(79, ok("152,152034,78.5,-1.25").batteryPct)
+        malformed("152,152034,100.4,S", MalformedReason.OUT_OF_RANGE)
+        malformed("152,152034,-0.4,S", MalformedReason.OUT_OF_RANGE)
+    }
+
+    // --- ESP32 yazılımının satırı: seq,t_ms,battery_pct,command ---
+
+    @Test
+    fun komutluSatir_egimBilinmiyor() {
+        val s = ok("12,12034,85.0,S")
+        assertEquals(12L, s.seq)
+        assertEquals(12_034L, s.robotTimeMs)
+        assertEquals(85, s.batteryPct)
+        assertEquals(RobotCommand.STOP, s.command)
+        assertNull(s.tiltDeg)
+        assertNull(s.batteryMv)
+        assertEquals(
+            RobotCommand.entries,
+            listOf("F", "B", "L", "R", "S").map { ok("1,1000,85.0,$it").command },
+        )
+        assertNull(ok("152,152034,78,-1.25").command)
+    }
+
+    @Test
+    fun pilsizKomutluSatir_pilBilinmiyor() {
+        val s = ok("12,12034,S")
+        assertEquals(12L, s.seq)
+        assertEquals(12_034L, s.robotTimeMs)
+        assertEquals(RobotCommand.STOP, s.command)
+        assertNull(s.batteryPct)
+        assertNull(s.tiltDeg)
+    }
+
+    @Test
+    fun gecersizKomut_kesilmisSatir_fazlaAlan_bozuk() {
+        malformed("1,1000,85.0,X", MalformedReason.NOT_A_NUMBER)
+        malformed("1,1000,85.0,s", MalformedReason.NOT_A_NUMBER)
+        malformed("10000,10000000,85.0,", MalformedReason.NOT_A_NUMBER)
+        malformed("1,1000,85.0,0.5,11870,S", MalformedReason.FIELD_COUNT)
+        malformed("1000,S", MalformedReason.FIELD_COUNT)
+        malformed("1,1000,X", MalformedReason.FIELD_COUNT)
+    }
 
     @Test
     fun virgulluOndalik_altiAlan_bozuk() =
@@ -122,7 +164,7 @@ class TelemetryParserTest {
     @Test
     fun virgulluOndalik_besAlan_sozdizimiGecerliSayilir() {
         val s = ok("152,152034,78,-1,25")
-        assertEquals(-1f, s.tiltDeg, 0f)
+        assertEquals(-1f, s.tiltDeg!!, 0f)
         assertEquals(25, s.batteryMv)
     }
 

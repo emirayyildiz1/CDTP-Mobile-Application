@@ -51,7 +51,7 @@ class FakeTelemetrySourceTest {
             assertEquals(1L, b.seq - a.seq)
             assertEquals(1_000L, b.receivedAtElapsedMs - a.receivedAtElapsedMs)
         }
-        assertTrue(s.all { abs(it.tiltDeg) <= 1f })
+        assertTrue(s.all { abs(it.tiltDeg!!) <= 1f })
         assertTrue(s.all { it.batteryMv != null })
         assertEquals(ConnectionState.Connected, source.connection.value)
     }
@@ -95,12 +95,12 @@ class FakeTelemetrySourceTest {
     fun recovery_sekizDereceUstu_onSaniyeIcindeIkiDerecenin_altinaDoner() = runTest {
         val (_, out) = run(FakeScenario.RECOVERY, 30)
         val s = out.samples
-        val trigger = s.first { abs(it.tiltDeg) >= 8f }
+        val trigger = s.first { abs(it.tiltDeg!!) >= 8f }
         val after = s.filter { it.receivedAtElapsedMs >= trigger.receivedAtElapsedMs }
-        val settled = after.first { abs(it.tiltDeg) <= 2f && it.receivedAtElapsedMs > trigger.receivedAtElapsedMs + 2_000 }
+        val settled = after.first { abs(it.tiltDeg!!) <= 2f && it.receivedAtElapsedMs > trigger.receivedAtElapsedMs + 2_000 }
         assertTrue(settled.receivedAtElapsedMs - trigger.receivedAtElapsedMs <= 10_000)
         val hold = after.filter { it.receivedAtElapsedMs in settled.receivedAtElapsedMs..settled.receivedAtElapsedMs + 1_000 }
-        assertTrue(hold.size >= 2 && hold.all { abs(it.tiltDeg) <= 2f })
+        assertTrue(hold.size >= 2 && hold.all { abs(it.tiltDeg!!) <= 2f })
     }
 
     @Test
@@ -109,7 +109,7 @@ class FakeTelemetrySourceTest {
         val s = out.samples
         val rising = s.windowed(4).any { w -> w.last().batteryMv!! - w.first().batteryMv!! >= 50 }
         assertTrue(rising)
-        assertTrue("Yüzde de artar", s.last().batteryPct > s.first().batteryPct)
+        assertTrue("Yüzde de artar", s.last().batteryPct!! > s.first().batteryPct!!)
         assertTrue("Başta şarj yok", s.take(5).zipWithNext().all { (a, b) -> b.batteryMv!! <= a.batteryMv!! })
     }
 
