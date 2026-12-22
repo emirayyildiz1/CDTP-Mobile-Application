@@ -4,14 +4,14 @@ import com.cdtp_project.first.session.TaskType
 import com.cdtp_project.first.ui.model.ConnectionUiState
 import com.cdtp_project.first.ui.model.CriterionRow
 import com.cdtp_project.first.ui.model.CriterionStatus
-import com.cdtp_project.first.ui.model.DeviceList
 import com.cdtp_project.first.ui.model.HistoryRow
 import com.cdtp_project.first.ui.model.Integrity
 import com.cdtp_project.first.ui.model.LinkStats
 import com.cdtp_project.first.ui.model.LinkStatus
 import com.cdtp_project.first.ui.model.LiveUiState
-import com.cdtp_project.first.ui.model.PairedDevice
 import com.cdtp_project.first.ui.model.ResultUiState
+import com.cdtp_project.first.ui.model.RobotDevice
+import com.cdtp_project.first.ui.model.ScanState
 import com.cdtp_project.first.ui.model.TelemetryReadout
 import com.cdtp_project.first.ui.model.Verdict
 import com.cdtp_project.first.vision.Direction
@@ -94,11 +94,9 @@ internal object SampleStates {
 
     val connection = ConnectionUiState(
         link = LinkStatus.Connected("ROBOT-01", lastDataAgeMs = 300),
-        devices = DeviceList.Loaded(
-            listOf(
-                PairedDevice("ROBOT-01", "24:6F:28:A1:3C:90", lastUsed = true),
-                PairedDevice("EMIR-LAPTOP", "5C:BA:EF:12:7D:01", lastUsed = false),
-            ),
+        devices = listOf(
+            RobotDevice("ROBOT-01", "24:6F:28:A1:3C:90", lastUsed = true),
+            RobotDevice(null, "24:6F:28:12:7D:01", lastUsed = false),
         ),
         selectedAddress = "24:6F:28:A1:3C:90",
         telemetry = TelemetryReadout(
@@ -112,7 +110,7 @@ internal object SampleStates {
         ),
     )
 
-    val connectionEmpty = ConnectionUiState(devices = DeviceList.Loaded(emptyList()))
+    val connectionEmpty = ConnectionUiState(scan = ScanState.FINISHED)
 
     val history = listOf(
         HistoryRow("s3", "11.11.2026 14:32", TaskType.GUIDE_FORWARD, Verdict.PASSED, Integrity.VERIFIED),

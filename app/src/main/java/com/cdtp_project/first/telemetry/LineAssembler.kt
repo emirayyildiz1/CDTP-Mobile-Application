@@ -1,8 +1,8 @@
 package com.cdtp_project.first.telemetry
 
 /**
- * SPP bayt akışından satır çıkaran tampon (prompt.txt bölüm 4 ve 6).
- * SPP'de paket sınırı yoktur: yarım gelen satırlar birleştirilir, `\r` yok sayılır.
+ * BLE bildirimlerinin bayt akışından satır çıkaran tampon (prompt.txt bölüm 4 ve 6).
+ * Bir satır birden çok bildirime bölünebilir: yarım gelen satırlar birleştirilir, `\r` yok sayılır.
  * [maxLineLength] karakteri aşan satır [Chunk.Overflow] olarak bir kez bildirilir, tampon
  * temizlenir ve o satırın geri kalanı bir sonraki `\n`'e kadar atlanır.
  *

@@ -57,7 +57,7 @@ Ayrıca Ö5 (bütünleşik görev) her tekrarın sonunda uygulamanın sonuç kay
 ==============================================================================
 
 YAPILACAK:
-  - Bluetooth (klasik, SPP) telemetri istemcisi ve sahte telemetri kaynağı
+  - BLE (Bluetooth Low Energy) telemetri istemcisi ve sahte telemetri kaynağı
   - Bağlantı izleme (2 s kuralı, kayıp satır, kopma istatistiği)
   - Ekranlar: Bağlantı, Görev seçimi, Canlı izleme, Sonuç, Geçmiş, Geliştirici
   - Görev akışı (Testi Başlat / Testi Bitir) ve görev bazlı otomatik değerlendirme
@@ -80,10 +80,8 @@ YAPILMAYACAK:
 Robot tarafındaki ESP32 henüz hazır değil; test edebileceğimiz bir ESP32
 kartımız da yok. Bu yüzden:
   1. Uygulamanın tamamı önce SAHTE telemetri kaynağıyla çalışır hale gelecek.
-  2. Gerçek Bluetooth kodu, ESP32 yerine Windows bilgisayarla test edilecek:
-     bilgisayar telefonla eşleştirilir, Windows'ta "Gelen" (incoming) Bluetooth
-     COM portu açılır, bir Python betiği bu porta protokol satırları yazar
-     (bölüm 10). Uygulama bilgisayara SPP ile bağlanır.
+  2. Gerçek BLE kodu, ESP32 yerine BLE çevre birimi gibi davranan bir cihazla
+     test edilecek (bölüm 10).
   3. ESP32'ye özgü davranışlar (gönderim zamanlamasındaki sapma, menzil,
      ESP32 ile eşleşme ayrıntıları, yeniden bağlanma süresi) şimdi
      doğrulanamaz. Kodu bunlara dayanıklı yaz, ama bunları "test edildi"
@@ -95,9 +93,11 @@ kartımız da yok. Bu yüzden:
 4. TELEMETRİ PROTOKOLÜ (taslak, robot tarafıyla onaylanacak)
 ==============================================================================
 
-Taşıma: Klasik Bluetooth, SPP (RFCOMM).
-  SPP UUID: 00001101-0000-1000-8000-00805F9B34FB
-SPP bir bayt akışıdır, paket sınırı yoktur. Bu yüzden:
+Taşıma: BLE. Robot GATT sunucusu, telefon istemcidir (Nordic UART Service).
+  Servis UUID:                 6e400001-b5a3-f393-e0a9-e50e24dcca9e
+  Telemetri karakteristiği:    6e400003-b5a3-f393-e0a9-e50e24dcca9e (notify)
+  Robot, servis UUID'sini yayınında (advertising) bulundurur.
+Bir satır birden çok bildirime bölünebilir. Bu yüzden:
   - Robot saniyede bir TEK SATIR gönderir, satır '\n' ile biter ('\r' gelirse
     yok sayılır).
   - Kodlama ASCII. Alanlar virgülle ayrılır, ondalık ayırıcı NOKTADIR.
@@ -144,7 +144,7 @@ Satır biçimi:
 5.2 Paket yapısı (öneri)
   app/
     telemetry/   TelemetrySample, TelemetryParser, TelemetrySource,
-                 FakeTelemetrySource, BluetoothTelemetrySource, LinkMonitor
+                 FakeTelemetrySource, BleTelemetrySource, LinkMonitor
     vision/      VisionSample, VisionSource, FakeVisionSource   (yalnız arayüz)
     session/     TestSession durum makinesi, TaskType, saat yardımcıları
     evaluation/  EvaluationConfig, Evaluator (saf fonksiyonlar), TaskResult
@@ -198,22 +198,23 @@ Satır biçimi:
     (bölüm 7).
 
 ==============================================================================
-6. BLUETOOTH (KLASİK, SPP) AYRINTILARI
+6. BLUETOOTH (BLE) AYRINTILARI
 ==============================================================================
 
   - İzinler:
-      Android 12+ (API 31+): BLUETOOTH_CONNECT (çalışma anında istenir).
-      Android 11 ve altı: BLUETOOTH (maxSdkVersion 30).
-      Tarama yapılmayacak; BLUETOOTH_SCAN ve konum izni İSTENMEZ.
-  - Eşleştirme Android'in kendi Bluetooth ayarlarından yapılır. Uygulama
-    yalnızca eşleşmiş cihazları listeler. Liste boşsa kullanıcıyı ayarlara
-    yönlendiren net bir mesaj gösterilir.
+      Android 12+ (API 31+): BLUETOOTH_SCAN (neverForLocation) ve
+      BLUETOOTH_CONNECT (çalışma anında istenir).
+      Android 11 ve altı: BLUETOOTH, BLUETOOTH_ADMIN ve BLE taramasının
+      şart koştuğu konum izni (hepsi maxSdkVersion 30).
+  - Eşleştirme gerekmez. Uygulama yakındaki BLE cihazlarını listeler;
+    telemetri servisini yayınlayan robot öne alınır. Liste boşsa ne yapılacağını söyleyen net bir mesaj
+    gösterilir.
   - Bluetooth kapalıysa açma isteği gösterilir.
-  - Bağlantı: createRfcommSocketToServiceRecord(SPP UUID), connect() IO
-    dispatcher'da. Bağlanmadan önce cancelDiscovery() çağrılır.
-  - Okuma: InputStream'i satır satır oku; satır biriktirme tamponunu kendin
+  - Bağlantı: connectGatt (TRANSPORT_LE), MTU isteği, servis keşfi, bildirime
+    abonelik. Bağlanmadan önce tarama durdurulur.
+  - Okuma: bildirimlerden satır çıkar; satır biriktirme tamponunu kendin
     yönet (yarım satırları birleştir, 128 karakter sınırı).
-  - Yeniden bağlanma: soket hata verirse veya okuma biterse otomatik dene.
+  - Yeniden bağlanma: bağlantı koparsa veya kurulamazsa otomatik dene.
     Bekleme aralığı 0,5 s → 1 s → 2 s, sonra 2 s'de sabit. Kullanıcı
     "Bağlantıyı kes" demediği sürece dener. Her deneme olay kaydına girer.
   - Son kullanılan cihaz hatırlanır ve uygulama açılınca ona bağlanmayı önerir.
@@ -221,7 +222,7 @@ Satır biçimi:
     foreground service içinde tutulur (Android 14+ için
     foregroundServiceType="connectedDevice" ve
     FOREGROUND_SERVICE_CONNECTED_DEVICE izni; bildirim izni Android 13+).
-  - Soket her durumda kapatılır (uygulama kapanırken, kaynak değişirken).
+  - GATT bağlantısı her durumda kapatılır (uygulama kapanırken, kaynak değişirken).
 
 ==============================================================================
 7. GÖREVLER VE OTOMATİK DEĞERLENDİRME
@@ -353,11 +354,11 @@ KAÇINILACAKLAR (yapay zekâ üretimi hissi veren her şey):
 
 Ekranlar:
   1) BAĞLANTI
-     Veri kaynağı: Robot (Bluetooth) / Sahte veri (yalnız geliştirici modunda).
-     Eşleşmiş cihaz listesi, son kullanılan cihaz üstte. Bağlan / Bağlantıyı
+     Veri kaynağı: Robot (BLE) / Sahte veri (yalnız geliştirici modunda).
+     Taramada bulunan cihazlar, son kullanılan cihaz üstte. Bağlan / Bağlantıyı
      kes. Durum satırı: "Bağlı · ROBOT-01 · son veri 0,3 s önce".
-     Boş liste: "Eşleşmiş cihaz yok. Robotu önce telefonun Bluetooth
-     ayarlarından eşleştirin." + Ayarları aç butonu.
+     Boş liste: "Robot bulunamadı. Robotun açık ve yakında olduğunu kontrol
+     edip yeniden arayın." + Robot ara butonu.
   2) GÖREV SEÇİMİ
      Dört görev ve Yönlendirme için dört alt görev. Her seçenekte bir satırlık
      başarı koşulu yazar (ör. "30 s dengede kalmalı"). Bağlantı yoksa
@@ -391,6 +392,9 @@ dokunun."), özür dilemez, belirsiz değildir.
 ==============================================================================
 10. BİLGİSAYARDAN BLUETOOTH TEST DÜZENEĞİ (ESP32 YERİNE)
 ==============================================================================
+
+AÇIK KONU: Taşıma BLE'ye geçtiği için aşağıdaki COM portu (SPP) düzeneği
+gerçek bağlantıyı test EDEMEZ; BLE çevre birimi olarak yeniden tasarlanmalı.
 
 tools/fake_robot.py adında bir Python 3 betiği yaz (pyserial kullanır):
   - Argümanlar: --port COM5 --scenario normal|gap|skip|malformed|recovery|
@@ -441,7 +445,7 @@ Elle kabul kontrolleri (gerçek telefonda):
   7. EvaluationConfig + Evaluator + testleri; Sonuç ekranı.
   8. Room kayıt + HashChain + testleri; Geçmiş ekranı.
   9. PDF rapor + paylaşma.
- 10. BluetoothTelemetrySource + izin akışı + Bağlantı ekranı +
+ 10. BleTelemetrySource + izin akışı + Bağlantı ekranı +
      foreground service.
  11. tools/fake_robot.py + README; bilgisayarla uçtan uca deneme.
  12. Geliştirici ekranı; son görsel düzeltmeler; elle kabul kontrolleri.

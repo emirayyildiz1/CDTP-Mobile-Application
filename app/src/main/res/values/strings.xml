@@ -18,7 +18,9 @@
     <string name="action_new_test">Yeni test</string>
     <string name="action_connect">Bağlan</string>
     <string name="action_disconnect">Bağlantıyı kes</string>
-    <string name="action_open_bt_settings">Bluetooth ayarlarını aç</string>
+    <string name="action_scan">Robot ara</string>
+    <string name="action_scanning">Aranıyor…</string>
+    <string name="action_open_app_settings">Uygulama ayarlarını aç</string>
     <string name="action_share_report">Raporu paylaş</string>
     <string name="action_add_note">Notu ekle</string>
 
@@ -62,12 +64,17 @@
     <!-- Bağlantı ekranı -->
     <string name="connection_robot">Robot bağlantısı</string>
     <string name="connection_source">Veri kaynağı</string>
-    <string name="source_robot">Robot (Bluetooth)</string>
+    <string name="source_robot">Robot (BLE)</string>
     <string name="source_fake">Sahte veri</string>
-    <string name="connection_devices">Eşleşmiş cihazlar</string>
+    <string name="connection_devices">Yakındaki cihazlar</string>
     <string name="connection_last_used">Son kullanılan</string>
-    <string name="connection_devices_not_loaded">Eşleşmiş cihaz listesi Bluetooth bağlantısıyla birlikte eklenecek.</string>
-    <string name="connection_devices_empty">Eşleşmiş cihaz yok. Robotu önce telefonun Bluetooth ayarlarından eşleştirin.</string>
+    <string name="connection_scan_hint">Robotu açın ve \"Robot ara\"ya dokunun. Önceden eşleştirme gerekmez.</string>
+    <string name="connection_scanning">Yakındaki cihazlar aranıyor.</string>
+    <string name="connection_devices_empty">Robot bulunamadı. Robotun açık ve yakında olduğunu kontrol edip yeniden arayın.</string>
+    <string name="problem_permission">Bluetooth taraması için izin verilmedi. Uygulama ayarlarından izin verin.</string>
+    <string name="problem_bluetooth_off">Bluetooth kapalı. Açmak için yeniden deneyin.</string>
+    <string name="problem_location_off">Konum servisi kapalı. Bu Android sürümünde arama için konumu açın.</string>
+    <string name="problem_scan_failed">Arama başlatılamadı. 30 s bekleyip yeniden deneyin.</string>
 
     <!-- Görevler -->
     <string name="group_static_balance">A · Statik denge</string>
