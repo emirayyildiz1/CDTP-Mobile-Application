@@ -18,4 +18,10 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onDestroy() {
+        // Ekran dönünce değil, yalnız uygulama gerçekten kapanırken.
+        if (isFinishing) (application as CdtpApp).container.closeConnections()
+        super.onDestroy()
+    }
 }

@@ -1,16 +1,21 @@
 package com.cdtp_project.first.ui.preview
 
 import com.cdtp_project.first.session.TaskType
+import com.cdtp_project.first.telemetry.RobotCommand
 import com.cdtp_project.first.ui.model.ConnectionUiState
 import com.cdtp_project.first.ui.model.CriterionRow
 import com.cdtp_project.first.ui.model.CriterionStatus
+import com.cdtp_project.first.ui.model.GlovePanelState
 import com.cdtp_project.first.ui.model.HistoryRow
 import com.cdtp_project.first.ui.model.Integrity
 import com.cdtp_project.first.ui.model.LinkStats
 import com.cdtp_project.first.ui.model.LinkStatus
+import com.cdtp_project.first.ui.model.LiveTelemetryUiState
 import com.cdtp_project.first.ui.model.LiveUiState
 import com.cdtp_project.first.ui.model.ResultUiState
+import com.cdtp_project.first.ui.model.RobotConnectionUiState
 import com.cdtp_project.first.ui.model.RobotDevice
+import com.cdtp_project.first.ui.model.RobotPanelState
 import com.cdtp_project.first.ui.model.ScanState
 import com.cdtp_project.first.ui.model.TelemetryReadout
 import com.cdtp_project.first.ui.model.Verdict
@@ -107,6 +112,42 @@ internal object SampleStates {
             robotTimeMs = 152_034,
             lastDataAgeMs = 300,
             stats = LinkStats(gapCount = 0, longestGapMs = 0, lostLines = 0, malformedLines = 1, meanIntervalMs = 1_003),
+        ),
+    )
+
+    val robotConnection = RobotConnectionUiState(
+        link = LinkStatus.Connected("ROBOT-01", lastDataAgeMs = 300),
+        devices = listOf(RobotDevice("ROBOT-01", "24:6F:28:A1:3C:90", lastUsed = true, isRobot = true)),
+        selectedAddress = "24:6F:28:A1:3C:90",
+        lastDataAgeMs = 300,
+    )
+
+    val liveTelemetry = LiveTelemetryUiState(
+        robot = RobotPanelState(
+            link = robotConnection.link,
+            lastDataAgeMs = 300,
+            batteryPct = 78,
+            tiltDeg = -1.25f,
+        ),
+        glove = GlovePanelState(
+            link = LinkStatus.Connected("ELDIVEN", lastDataAgeMs = 500),
+            lastDataAgeMs = 500,
+            telemetry = TelemetryReadout(
+                command = RobotCommand.FORWARD,
+                seq = 12,
+                robotTimeMs = 12_034,
+                lastDataAgeMs = 500,
+                stats = LinkStats(meanIntervalMs = 1_003),
+            ),
+        ),
+    )
+
+    val liveTelemetryRobotGap = LiveTelemetryUiState(
+        robot = liveTelemetry.robot.copy(
+            link = LinkStatus.Connected("ROBOT-01", lastDataAgeMs = 2_400),
+            lastDataAgeMs = 2_400,
+            gapCount = 1,
+            longestGapMs = 2_400,
         ),
     )
 

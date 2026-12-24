@@ -169,3 +169,12 @@ internal val DarkPanelColors = PanelColors(
 )
 
 val LocalPanelColors = staticCompositionLocalOf { LightPanelColors }
+
+/** Cihaz kimliği tonları (petrol / kum). Yalnız başlıktaki kimlik şeridinde; durum anlatmaz. */
+@Immutable
+data class DeviceColors(val robot: Color, val glove: Color)
+
+internal val LightDeviceColors = DeviceColors(robot = Color(0xFF2B7386), glove = Color(0xFF9C7F4F))
+internal val DarkDeviceColors = DeviceColors(robot = Color(0xFF5FA6B8), glove = Color(0xFFC4AB7D))
+
+val LocalDeviceColors = staticCompositionLocalOf { LightDeviceColors }

@@ -239,7 +239,9 @@ fun InstrumentTile(
 ) {
     val panel = LocalPanelColors.current
     val unknown = stringResource(R.string.value_unknown)
+    val device = LocalDeviceName.current
     val spoken = buildString {
+        if (device != null) append(device).append(", ")
         append(label).append(": ")
         append(if (value == null) unknown else "$value ${unit.orEmpty()}")
         if (status != null) append(", ").append(status.text)

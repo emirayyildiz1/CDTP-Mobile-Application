@@ -32,13 +32,15 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 | G-22 | T | Toparlanma durumu telemetriden (eğim) çıkarılır. (7) |
 | G-23 | T | `tools/fake_robot.py` ve Windows kurulum yönergesi. (10) |
 | G-24 | T | Eşik, süre, UUID gibi değerler tek yapılandırma nesnesinde toplanır. (0) |
+| G-25 | T | Robot ve eldiven aynı anda, birbirinden bağımsız bağlı kalır; ayrı izlenir. (`app/prompt.md` 5) |
+| G-26 | T | Ortak canlı telemetri ekranı: ROBOT ve ELDİVEN ayrı panellerde; ayrım yalnız renge dayanmaz. (`app/prompt.md` 7) |
 
 ## Doğrulama eşlemesi
 
 | Kimlik | Birim testi | Entegrasyon testi | Kabul testi | Durum |
 |---|---|---|---|---|
 | G-01 | `TelemetryReadoutTest` | `FakeTelemetrySourceTest` (normal_birHz_…), `BleTelemetrySourceTest`, `ConnectionControllerTest` | – | Adım 3: sahte kaynak ve telemetri paneli; adım 10: BLE kaynağı ESP32 koduna uyarlandı, gerçek cihazda doğrulanmadı; robot pil ve eğim göndermiyor |
-| G-02 | `UiModelsTest` (veriYasi_sinirda_kopmaDegil_asincaKopma) | `FakeTelemetrySourceTest` (gap3s_…) | – | Adım 3: kopma senaryosu üretiliyor; ölçüm LinkMonitor'da (adım 4) |
+| G-02 | `UiModelsTest` (veriYasi_sinirda_kopmaDegil_asincaKopma) | `FakeTelemetrySourceTest` (gap3s_…) | – | Adım 3: kopma senaryosu üretiliyor; ölçüm `LinkMonitor`'da (`LinkMonitorTest`) |
 | G-03 | `TelemetryParserTest`, `LineAssemblerTest` | – | – | Adım 2: yazıldı, testler geçiyor |
 | G-04 | `TelemetryParserTest`, `LineAssemblerTest` | `FakeTelemetrySourceTest` (malformed_…) | – | Adım 2: yazıldı, testler geçiyor; olay kaydına yazma adım 8 |
 | G-05 | – | `FakeTelemetrySourceTest` (skipSeq_…, robotRestart_…) | – | Adım 3: senaryolar üretiliyor; sayım LinkMonitor'da (adım 4) |
@@ -49,6 +51,8 @@ Kaynak: `app/prompt.txt` (Geliştirme Talimatı). Parantez içindeki sayı ilgil
 | G-19 | `FormatsTest` | – | KT-01 | Adım 1: KT-01 geçti; adım 2 ekranları önizlemelerde açık/koyu |
 | G-20 | `ConnectionControllerTest` | – | – | Adım 10: izin, arama, son cihaz yazıldı; foreground service ve açık ekran bekliyor |
 | G-24 | `DeveloperModeTest`, `UiModelsTest` (gelistiriciYapilandirmaSatirlari) | – | – | `ProtocolConfig`, `EvaluationConfig` `AppConfig`'te; Geliştirici ekranı salt okunur listeler |
+| G-25 | `LinkMonitorTest`, `RobotTelemetryParserTest`, `RobotTelemetrySourceTest` | `LiveTelemetryViewModelTest` | `tools/README_ble_test.md` | Yazıldı, birim testleri geçiyor; gerçek telefonda doğrulanmadı, robot UUID'leri yer tutucu |
+| G-26 | – | `LiveTelemetryViewModelTest` | `tools/README_ble_test.md` | Yazıldı; gerçek telefonda doğrulanmadı |
 | Diğerleri | – | – | – | Sonraki adımlar |
 
 ## Kabul testleri (gerçek telefonda, elle)

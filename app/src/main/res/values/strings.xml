@@ -3,6 +3,7 @@
 
     <!-- Ekran başlıkları -->
     <string name="screen_connection">Bağlantı</string>
+    <string name="screen_live_telemetry">Canlı telemetri</string>
     <string name="screen_task_select">Görev seçimi</string>
     <string name="screen_live">Canlı izleme</string>
     <string name="screen_result">Sonuç</string>
@@ -19,6 +20,9 @@
     <string name="action_connect">Bağlan</string>
     <string name="action_disconnect">Bağlantıyı kes</string>
     <string name="action_scan">Robot ara</string>
+    <string name="action_scan_glove">Eldiven ara</string>
+    <string name="action_open_live_telemetry">Canlı telemetriyi aç</string>
+    <string name="action_open_connection">Bağlantı ekranına git</string>
     <string name="action_scanning">Aranıyor…</string>
     <string name="action_open_app_settings">Uygulama ayarlarını aç</string>
     <string name="action_share_report">Raporu paylaş</string>
@@ -41,7 +45,20 @@
     <string name="link_gap">Veri gelmiyor · %1$s</string>
     <string name="link_reconnecting">Yeniden bağlanıyor · deneme %1$d</string>
 
-    <!-- Telemetri paneli (ana ekran) -->
+    <string name="link_reconnecting_gap">Yeniden bağlanıyor · deneme %1$d · veri gelmiyor · %2$s</string>
+
+    <!-- Cihazlar -->
+    <string name="device_robot">Robot</string>
+    <string name="device_glove">Eldiven</string>
+    <string name="device_robot_title">ROBOT</string>
+    <string name="device_glove_title">ELDİVEN</string>
+    <string name="robot_charge">Şarj</string>
+    <string name="robot_gaps">Kopma %1$d · en uzun %2$s</string>
+    <string name="robot_malformed">Robottan okunamayan bildirim: %1$d</string>
+    <string name="robot_not_connected">Robotu görmek için Bağlantı ekranından bağlanın.</string>
+    <string name="glove_not_connected">Eldiveni görmek için Bağlantı ekranından bağlanın.</string>
+
+    <!-- Telemetri paneli (eldiven) -->
     <string name="tel_title">Telemetri</string>
     <string name="tel_no_stream">Akış yok</string>
     <string name="tel_tilt">Eğim</string>
@@ -49,7 +66,7 @@
     <string name="tel_battery_mv">Pil gerilimi</string>
     <string name="tel_command">Komut</string>
     <string name="command_stop">Dur</string>
-    <string name="tel_robot_time">Robot süresi</string>
+    <string name="tel_robot_time">Cihaz süresi</string>
     <string name="tel_seq">Satır no</string>
     <string name="quality_title">Bağlantı kalitesi</string>
     <string name="q_last_data">Son veri</string>
@@ -64,15 +81,18 @@
     <string name="unit_mv_short">mV</string>
 
     <!-- Bağlantı ekranı -->
-    <string name="connection_robot">Robot bağlantısı</string>
     <string name="connection_source">Veri kaynağı</string>
     <string name="source_robot">Robot (BLE)</string>
+    <string name="source_glove">Eldiven (BLE)</string>
     <string name="source_fake">Sahte veri</string>
-    <string name="connection_devices">Yakındaki cihazlar</string>
+    <string name="source_fake_normal">Sahte veri · normal</string>
+    <string name="source_fake_gap">Sahte veri · ara sıra 3 s kopma</string>
     <string name="connection_last_used">Son kullanılan</string>
     <string name="connection_scan_hint">Robotu açın ve \"Robot ara\"ya dokunun. Önceden eşleştirme gerekmez.</string>
+    <string name="connection_scan_hint_glove">Eldiveni açın ve \"Eldiven ara\"ya dokunun. Önceden eşleştirme gerekmez.</string>
     <string name="connection_scanning">Yakındaki cihazlar aranıyor.</string>
-    <string name="connection_devices_empty">Robot bulunamadı. Robotun açık ve yakında olduğunu kontrol edip yeniden arayın.</string>
+    <string name="connection_devices_empty">Robot bulunamadı. Robotun açık ve yakında olduğundan emin olun.</string>
+    <string name="connection_devices_empty_glove">Eldiven bulunamadı. Eldivenin açık ve yakında olduğundan emin olun.</string>
     <string name="connection_malformed">Gelen satır okunamadı: %1$s</string>
     <string name="problem_permission">Bluetooth taraması için izin verilmedi. Uygulama ayarlarından izin verin.</string>
     <string name="problem_bluetooth_off">Bluetooth kapalı. Açmak için yeniden deneyin.</string>
@@ -157,7 +177,8 @@
     <string name="integrity_broken">Kayıt bütünlüğü bozuk</string>
 
     <!-- Geliştirici -->
-    <string name="dev_protocol">Telemetri protokolü</string>
+    <string name="dev_robot_protocol">Robot BLE protokolü</string>
+    <string name="dev_protocol">Eldiven BLE protokolü</string>
     <string name="dev_evaluation">Değerlendirme eşikleri</string>
     <string name="placeholder_developer">Sahte veri senaryoları, ham satır günlüğü ve bağlantı istatistikleri burada yer alacak.</string>
     <string name="dev_readonly_note">Değerler AppConfig\'ten okunur; burada değiştirilemez.</string>

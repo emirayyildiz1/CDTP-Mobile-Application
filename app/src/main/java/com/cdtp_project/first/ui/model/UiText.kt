@@ -110,6 +110,15 @@ fun LinkStatus.text(gapThresholdMs: Long = AppConfig.protocol.linkGapThresholdMs
     }
 }
 
+/** Cihaz başlığındaki durum; yeniden bağlanırken verinin ne kadardır gelmediğini de yazar. */
+@Composable
+fun LinkStatus.panelText(lastDataAgeMs: Long?): String =
+    if (this is LinkStatus.Reconnecting && lastDataAgeMs != null) {
+        stringResource(R.string.link_reconnecting_gap, attempt, Formats.seconds(lastDataAgeMs))
+    } else {
+        text()
+    }
+
 @Composable
 fun ConnectionProblem.text(): String = stringResource(
     when (this) {

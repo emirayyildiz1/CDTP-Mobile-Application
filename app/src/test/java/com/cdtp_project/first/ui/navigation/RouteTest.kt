@@ -10,10 +10,11 @@ import org.junit.Test
 class RouteTest {
 
     @Test
-    fun altiEkranVeAyarlar_tanimli() {
+    fun ekranlar_tanimli() {
         assertEquals(
             setOf(
                 Route.Connection,
+                Route.LiveTelemetry,
                 Route.TaskSelect,
                 Route.Live,
                 Route.Result,

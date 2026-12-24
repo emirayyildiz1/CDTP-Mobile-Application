@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -19,18 +20,22 @@ import com.cdtp_project.first.devtools.DeveloperScreen
 import com.cdtp_project.first.session.TaskType
 import com.cdtp_project.first.ui.model.ConnectionProblem
 import com.cdtp_project.first.ui.model.LiveUiState
+import com.cdtp_project.first.ui.model.RobotSourceKind
 import com.cdtp_project.first.ui.model.SourceKind
 import com.cdtp_project.first.ui.screens.ConnectionScreen
+import com.cdtp_project.first.ui.screens.DeviceActions
 import com.cdtp_project.first.ui.screens.HistoryScreen
 import com.cdtp_project.first.ui.screens.LiveScreen
+import com.cdtp_project.first.ui.screens.LiveTelemetryScreen
 import com.cdtp_project.first.ui.screens.ResultScreen
 import com.cdtp_project.first.ui.screens.SettingsScreen
 import com.cdtp_project.first.ui.screens.TaskSelectScreen
 
 /*
- * Ekranlar yalnız durum (ui/model) alır. Bağlantı ve telemetri ConnectionController'dan gelir.
+ * Ekranlar yalnız durum (ui/model) alır. Eldiven ConnectionController'dan, robot RobotConnection'dan
+ * gelir; Canlı telemetri ekranında LiveTelemetryViewModel ikisini birleştirir.
  * Henüz bağlı olmayan katmanlar için dürüst boş durumlar verilir: değerlendirme ve kayıt yok.
- * Adım 4: bağlantı istatistikleri LinkMonitor'dan; adım 6: görev seçimi ve "Testi Başlat"
+ * Adım 6: görev seçimi ve "Testi Başlat"
  * koşulu TestSession'dan; adım 7: ResultUiState Evaluator'dan; adım 8: Geçmiş Room'dan gelir.
  */
 @Composable
@@ -45,29 +50,41 @@ fun AppNavHost(container: AppContainer) {
     val controller = container.connection
     val connection by controller.state.collectAsState()
     val withBluetooth = rememberBluetoothGate(container.bleScanner, controller::reportProblem)
+    val robot = container.robot
+    val robotState by robot.state.collectAsState()
+    val withRobotBluetooth = rememberBluetoothGate(container.bleScanner, robot::reportProblem)
 
     NavHost(navController = nav, startDestination = Route.Start.path) {
         composable(Route.Connection.path) {
+            fun scanWith(startScan: () -> Unit, onProblem: (ConnectionProblem) -> Unit) {
+                if (container.bleScanner.locationReady()) startScan() else onProblem(ConnectionProblem.LOCATION_OFF)
+            }
             ConnectionScreen(
-                state = connection,
+                robot = robotState,
+                glove = connection,
                 developerEnabled = developerEnabled,
-                onSelectSource = controller::selectSource,
-                onSelectDevice = { controller.selectDevice(it.address) },
-                onScan = {
-                    withBluetooth {
-                        if (container.bleScanner.locationReady()) {
-                            controller.startScan()
-                        } else {
-                            controller.reportProblem(ConnectionProblem.LOCATION_OFF)
-                        }
-                    }
-                },
-                onConnect = when {
-                    connection.source == SourceKind.FAKE -> controller::connect
-                    connection.selectedAddress == null -> null
-                    else -> ({ withBluetooth(controller::connect) })
-                },
-                onDisconnect = controller::disconnect,
+                robotActions = DeviceActions(
+                    onSelectDevice = { robot.selectDevice(it.address) },
+                    onScan = { withRobotBluetooth { scanWith(robot::startScan, robot::reportProblem) } },
+                    onConnect = when {
+                        robotState.source != RobotSourceKind.BLE -> robot::connect
+                        robotState.selectedAddress == null -> null
+                        else -> ({ withRobotBluetooth(robot::connect) })
+                    },
+                    onDisconnect = robot::disconnect,
+                ),
+                gloveActions = DeviceActions(
+                    onSelectDevice = { controller.selectDevice(it.address) },
+                    onScan = { withBluetooth { scanWith(controller::startScan, controller::reportProblem) } },
+                    onConnect = when {
+                        connection.source == SourceKind.FAKE -> controller::connect
+                        connection.selectedAddress == null -> null
+                        else -> ({ withBluetooth(controller::connect) })
+                    },
+                    onDisconnect = controller::disconnect,
+                ),
+                onSelectRobotSource = robot::selectSource,
+                onSelectGloveSource = controller::selectSource,
                 onOpenAppSettings = {
                     context.startActivity(
                         Intent(
@@ -76,9 +93,19 @@ fun AppNavHost(container: AppContainer) {
                         ),
                     )
                 },
+                onOpenLiveTelemetry = { nav.open(Route.LiveTelemetry) },
                 onOpenTaskSelect = { nav.open(Route.TaskSelect) },
                 onOpenHistory = { nav.open(Route.History) },
                 onOpenSettings = { nav.open(Route.Settings) },
+            )
+        }
+        composable(Route.LiveTelemetry.path) {
+            val viewModel = viewModel { container.liveTelemetryViewModel() }
+            val live by viewModel.state.collectAsState()
+            LiveTelemetryScreen(
+                state = live,
+                onBack = { nav.popBackStack() },
+                onOpenConnection = { nav.popBackStack(Route.Connection.path, inclusive = false) },
             )
         }
         composable(Route.TaskSelect.path) {
@@ -95,10 +122,10 @@ fun AppNavHost(container: AppContainer) {
             LiveScreen(
                 state = LiveUiState(
                     task = selectedTask,
-                    link = connection.link,
-                    batteryPct = connection.telemetry.batteryPct,
-                    batteryMv = connection.telemetry.batteryMv,
-                    tiltDeg = connection.telemetry.tiltDeg,
+                    link = robotState.link,
+                    batteryPct = robotState.telemetry?.batteryPct,
+                    tiltDeg = robotState.telemetry?.tiltDeg,
+                    stats = robotState.stats,
                 ),
                 onFinishTest = {
                     // Canlı izleme geri yığınından çıkar; Sonuç'tan geri, Görev seçimine döner.

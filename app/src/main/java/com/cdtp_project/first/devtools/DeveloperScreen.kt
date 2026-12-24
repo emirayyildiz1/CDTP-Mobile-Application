@@ -35,6 +35,7 @@ fun DeveloperScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        ConfigSection(stringResource(R.string.dev_robot_protocol), configRows(AppConfig.robotBle))
         ConfigSection(stringResource(R.string.dev_protocol), configRows(AppConfig.protocol))
         ConfigSection(stringResource(R.string.dev_evaluation), configRows(AppConfig.evaluation))
     }

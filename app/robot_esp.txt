@@ -1,0 +1,224 @@
+// ============================================================
+// ROBOT ESP32: yalnız HABERLEŞME (BLE sunucusu)
+//   Eldiven -> Robot : <seq,cmd,crc>  (WRITE)   cmd: F B L R S
+//   Robot -> Telefon : seq,t_ms,battery_pct,tilt_deg  (NOTIFY, 1 Hz)
+//   Robot -> KOM     : komut harfi (UART2)
+// 500 ms geçerli komut gelmezse komut 'S' olur.
+//
+// DENGE KODU BURADA YOKTUR. Eklenince kullanacağı iki fonksiyon:
+//   getCommand()                 -> istenen hareket
+//   setTelemetry(egim, pilYuzde) -> telefonda gösterilecek değerler
+// Denge döngüsü loop() içinde DEĞİL, ayrı ve yüksek öncelikli bir görevde
+// çalışmalıdır; loop() BLE ve Serial yüzünden gecikebilir.
+//
+// ÖNEMLİ: 'S' "yerinde dur" demektir, "motorları kapat" DEĞİL. İki tekerli
+// robot dururken de dengede tutulmalıdır; motor kapanırsa devrilir.
+// ============================================================
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BLE2902.h>
+
+// Telefon robotu adının "ROBOT" ile başlamasından tanır.
+#define DEVICE_NAME "ROBOT_HastaDestek"
+
+// Eldivenin komut yazdığı servis (eldiven koduyla aynı kalmalı)
+#define CMD_SERVICE_UUID       "4fafc201-1fb5-459e-8fcc-c5c9c331914b"
+#define CMD_CHAR_UUID          "beb5483e-36e1-4688-b7f5-ea07361b26a8"
+
+// Telefonun okuduğu servis (uygulamadaki RobotBleConfig.kt ile aynı kalmalı)
+#define TELEMETRY_SERVICE_UUID "ddb1149a-02e1-4c01-a58a-c5d5906cc693"
+#define TELEMETRY_CHAR_UUID    "508baf49-0b22-4984-9520-18ec60f99b86"
+
+const unsigned long COMMAND_TIMEOUT_MS = 500;
+const unsigned long TELEMETRY_INTERVAL_MS = 1000;
+const unsigned long ADVERTISE_DELAY_MS = 100;
+
+// Kontrol kartına (KOM) giden UART
+const int KOM_RX_PIN = 16;
+const int KOM_TX_PIN = 17;
+
+// BLE geri çağrıları, loop() ve denge görevi ayrı görevlerde çalışır;
+// ortak veriler bu kilitle korunur.
+portMUX_TYPE dataMux = portMUX_INITIALIZER_UNLOCKED;
+char activeCommand = 'S';
+unsigned long lastCommandTime = 0;
+bool commandPending = false;
+float currentTiltDeg = 0.0f;   // setTelemetry() çağrılana kadar YER TUTUCU
+int currentBatteryPct = 0;     // setTelemetry() çağrılana kadar YER TUTUCU
+
+volatile bool advertiseRequested = false;
+volatile unsigned long advertiseRequestTime = 0;
+
+BLECharacteristic* telemetryChar = nullptr;
+unsigned long lastTelemetryTime = 0;
+unsigned long telemetrySeq = 0;
+
+// ---------- Denge kodunun kullanacağı arayüz ----------
+
+char getCommand() {
+  portENTER_CRITICAL(&dataMux);
+  char cmd = activeCommand;
+  portEXIT_CRITICAL(&dataMux);
+  return cmd;
+}
+
+// Uygulama -90..90 derece ve 0..100 yüzde dışındaki satırı reddeder.
+void setTelemetry(float tiltDeg, int batteryPct) {
+  if (isnan(tiltDeg)) return;
+  portENTER_CRITICAL(&dataMux);
+  currentTiltDeg = constrain(tiltDeg, -90.0f, 90.0f);
+  currentBatteryPct = constrain(batteryPct, 0, 100);
+  portEXIT_CRITICAL(&dataMux);
+}
+
+// ---------- Eldivenden komut ----------
+
+// Eldivendeki fonksiyonla aynı olmalı
+uint8_t calcCRC(uint16_t seq, char cmd) {
+  return (uint8_t)((seq & 0xFF) ^ ((seq >> 8) & 0xFF) ^ (uint8_t)cmd);
+}
+
+bool isValidCommand(char cmd) {
+  return cmd == 'F' || cmd == 'B' || cmd == 'L' || cmd == 'R' || cmd == 'S';
+}
+
+class CommandCallbacks : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic* characteristic) {
+    String line = String(characteristic->getValue().c_str());
+    line.trim();
+    if (!line.startsWith("<") || !line.endsWith(">")) return;
+    line = line.substring(1, line.length() - 1);
+
+    int firstComma = line.indexOf(',');
+    int secondComma = line.indexOf(',', firstComma + 1);
+    if (firstComma <= 0 || secondComma != firstComma + 2) return;
+
+    uint16_t seq = line.substring(0, firstComma).toInt();
+    char cmd = line.charAt(firstComma + 1);
+    uint8_t crc = line.substring(secondComma + 1).toInt();
+    if (!isValidCommand(cmd) || crc != calcCRC(seq, cmd)) {
+      Serial.println("HATA: Bozuk CRC veya gecersiz komut!");
+      return;
+    }
+
+    portENTER_CRITICAL(&dataMux);
+    activeCommand = cmd;
+    lastCommandTime = millis();
+    commandPending = true;
+    portEXIT_CRITICAL(&dataMux);
+  }
+};
+
+// Komutu KOM'a iletir; komut kesildiyse 'S' üretir.
+void updateCommand() {
+  bool timedOut = false;
+  portENTER_CRITICAL(&dataMux);
+  if (activeCommand != 'S' && millis() - lastCommandTime > COMMAND_TIMEOUT_MS) {
+    activeCommand = 'S';
+    commandPending = true;
+    timedOut = true;
+  }
+  bool send = commandPending;
+  char cmd = activeCommand;
+  commandPending = false;
+  portEXIT_CRITICAL(&dataMux);
+
+  if (timedOut) Serial.println("TIMEOUT (500 ms): komut kesildi -> S");
+  if (send) Serial2.println(cmd);
+}
+
+// ---------- Telefona telemetri ----------
+
+void sendTelemetry() {
+  portENTER_CRITICAL(&dataMux);
+  float tilt = currentTiltDeg;
+  int battery = currentBatteryPct;
+  portEXIT_CRITICAL(&dataMux);
+
+  char payload[64];
+  int length = snprintf(payload, sizeof(payload), "%lu,%lu,%d,%.1f",
+                        ++telemetrySeq, millis(), battery, tilt);
+  telemetryChar->setValue((uint8_t*)payload, length);
+  telemetryChar->notify();
+
+  Serial.print("TELEMETRI: ");
+  Serial.println(payload);
+}
+
+// ---------- Bağlantı ----------
+
+// Bağlantı kurulunca yayın durur; ikinci cihaz da bağlanabilsin diye yeniden başlatılır.
+void requestAdvertising() {
+  advertiseRequestTime = millis();
+  advertiseRequested = true;
+}
+
+class ServerCallbacks : public BLEServerCallbacks {
+  void onConnect(BLEServer* server) {
+    Serial.println("BLE: cihaz baglandi");
+    requestAdvertising();
+  }
+  void onDisconnect(BLEServer* server) {
+    Serial.println("BLE: cihaz koptu");
+    requestAdvertising();
+  }
+};
+
+void setupBle() {
+  BLEDevice::init(DEVICE_NAME);
+  BLEDevice::setMTU(247);  // Varsayılan MTU'da satır 20 baytta kesilir
+
+  BLEServer* server = BLEDevice::createServer();
+  server->setCallbacks(new ServerCallbacks());
+
+  BLEService* cmdService = server->createService(CMD_SERVICE_UUID);
+  BLECharacteristic* cmdChar = cmdService->createCharacteristic(
+    CMD_CHAR_UUID,
+    BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
+  cmdChar->setCallbacks(new CommandCallbacks());
+  cmdService->start();
+
+  BLEService* telemetryService = server->createService(TELEMETRY_SERVICE_UUID);
+  telemetryChar = telemetryService->createCharacteristic(
+    TELEMETRY_CHAR_UUID,
+    BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY);
+  telemetryChar->addDescriptor(new BLE2902());
+  telemetryService->start();
+
+  // İki uzun UUID 31 baytlık yayına sığmaz: yayında eldivenin aradığı servis,
+  // tarama yanıtında telefonun aradığı ad bulunur.
+  BLEAdvertisementData advertisement;
+  advertisement.setFlags(0x06);
+  advertisement.setCompleteServices(BLEUUID(CMD_SERVICE_UUID));
+  BLEAdvertisementData scanResponse;
+  scanResponse.setName(DEVICE_NAME);
+
+  BLEAdvertising* advertising = BLEDevice::getAdvertising();
+  advertising->setAdvertisementData(advertisement);
+  advertising->setScanResponseData(scanResponse);
+  advertising->start();
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial2.begin(115200, SERIAL_8N1, KOM_RX_PIN, KOM_TX_PIN);
+  setupBle();
+  Serial.println("Robot haberlesmesi hazir");
+}
+
+void loop() {
+  updateCommand();
+
+  if (advertiseRequested && millis() - advertiseRequestTime >= ADVERTISE_DELAY_MS) {
+    advertiseRequested = false;
+    BLEDevice::startAdvertising();
+  }
+
+  if (millis() - lastTelemetryTime >= TELEMETRY_INTERVAL_MS) {
+    lastTelemetryTime = millis();
+    sendTelemetry();
+  }
+
+  delay(5);
+}
